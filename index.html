@@ -284,7 +284,7 @@ const MODULOS = {
 };
 const MEDIOS = { EFE:'Efectivo', TRA:'Transferencia', DEB:'Débito', CRE:'Crédito', CHE:'Cheque' };
 const DESPACHOS = { RET:'Retiro en tienda', DOM:'Despacho a domicilio', OBR:'Despacho a obra' };
-const TIPODOC = { BOL:'Boleta Electrónica', FAC:'Factura Electrónica', NC:'Nota de Crédito Electrónica' };
+const TIPODOC = { BOL:'Boleta', FAC:'Factura Electrónica', NC:'Nota de Crédito Electrónica' };
 const SII_COD = { BOL:39, FAC:33, NC:61 };
 
 /* ---------- Capa de persistencia ---------- */
@@ -518,7 +518,7 @@ pos(){
       <div class="card cart"><h3>Carrito</h3><div id="posCart"></div></div>
     </div>
     <div class="card">
-      <div class="seg" id="posTipo"><button data-t="BOL" class="on">Boleta</button><button data-t="FAC">Factura</button></div>
+      ${cfg.facturaHabilitada?'<div class="seg" id="posTipo"><button data-t="BOL" class="on">Boleta</button><button data-t="FAC">Factura</button></div>':'<div class="seg"><button class="on" style="cursor:default">Boleta</button></div>'}
       <div class="form-grid" style="grid-template-columns:1fr">
         ${fg('Cliente',`<div style="display:flex;gap:6px"><select id="posCli" style="flex:1"></select><button class="btn btn-sm btn-a" type="button" onclick="Views.clienteForm(null,id=>{POS.loadClientes(id)})">+</button></div>`)}
         <div id="posCliInfo" class="muted"></div>
@@ -933,7 +933,7 @@ config(){
     ${fg('Giro *',inp('giro',c.giro),true)}${fg('Dirección *',inp('direccion',c.direccion))}${fg('Comuna *',inp('comuna',c.comuna))}${fg('Ciudad',inp('ciudad',c.ciudad))}
     ${fg('Teléfono',inp('telefono',c.telefono))}${fg('Email',inp('email',c.email))}${fg('Sitio web',inp('web',c.web))}
     ${fg('Costo despacho a domicilio (IVA incl.)',inp('costoDomicilio',c.costoDomicilio))}${fg('Costo despacho a obra (IVA incl.)',inp('costoObra',c.costoObra))}
-    ${fg('Plazo crédito clientes (días)',inp('plazoCredito',c.plazoCredito))}${fg('Resolución SII (texto en documento)',inp('resolucion',c.resolucion))}
+    ${fg('Plazo crédito clientes (días)',inp('plazoCredito',c.plazoCredito))}${fg('Facturación',`<label><input type="checkbox" name="facturaHabilitada" ${c.facturaHabilitada?'checked':''}> Habilitar emisión de Facturas</label>`)}${fg('Resolución SII (texto en documento)',inp('resolucion',c.resolucion))}
     ${fg('Nota al pie de documentos',`<textarea name="notaPie" rows="2">${esc(c.notaPie)}</textarea>`,true)}
     ${fg('Logo (PNG/JPG, máx. 200 KB)',`<input type="file" id="cfgLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml">`)}
     <div class="fg"><label>Vista previa</label><div style="display:flex;gap:10px;align-items:center">${c.logo?`<img src="${c.logo}" style="max-height:60px;max-width:160px;border:1px solid #ddd;padding:3px">`:'<span class="muted">Sin logo</span>'}
@@ -947,7 +947,7 @@ config(){
     if(!RUT.valid(v('rut'))){ $('cfgErr').textContent='RUT de la empresa inválido.'; return; }
     for(const k of ['nombre','razonSocial','giro','direccion','comuna']) if(!v(k)){ $('cfgErr').textContent='Complete los campos obligatorios (*).'; return; }
     Object.assign(c,{nombre:v('nombre'),razonSocial:v('razonSocial'),rut:RUT.format(v('rut')),giro:v('giro'),direccion:v('direccion'),comuna:v('comuna'),ciudad:v('ciudad'),telefono:v('telefono'),email:v('email'),web:v('web'),
-      costoDomicilio:Math.max(0,Math.round(num(v('costoDomicilio'))||0)),costoObra:Math.max(0,Math.round(num(v('costoObra'))||0)),plazoCredito:Math.max(0,parseInt(v('plazoCredito'))||0),resolucion:v('resolucion'),notaPie:v('notaPie')});
+      costoDomicilio:Math.max(0,Math.round(num(v('costoDomicilio'))||0)),costoObra:Math.max(0,Math.round(num(v('costoObra'))||0)),plazoCredito:Math.max(0,parseInt(v('plazoCredito'))||0),resolucion:v('resolucion'),notaPie:v('notaPie'),facturaHabilitada:v('facturaHabilitada')});
     Store.audit('CONFIG','Actualiza datos de empresa'); Store.save(); UI.applyBranding(); $('cfgErr').textContent=''; UI.toast('Configuración guardada.','s'); };
 },
 
@@ -992,7 +992,7 @@ const POS = {
     $('posQ').oninput=e=>this.search(e.target.value);
     $('posQ').onkeydown=e=>{ if(e.key==='Enter'){ const q=e.target.value.trim().toUpperCase(); const p=Store.data.products.find(x=>x.activo!==false&&x.sku===q);
       if(p){ this.add(p.id); e.target.value=''; this.search(''); } else { const r=this.matches(q); if(r.length===1){ this.add(r[0].id); e.target.value=''; this.search(''); } } } };
-    $('posTipo').querySelectorAll('button').forEach(b=>b.onclick=()=>{ this.tipo=b.dataset.t; $('posTipo').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    if($('posTipo')) $('posTipo').querySelectorAll('button').forEach(b=>b.onclick=()=>{ this.tipo=b.dataset.t; $('posTipo').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
       if(this.tipo==='FAC'&&$('posCli').value==='CF'){ const emp=Store.data.clients.find(c=>c.tipo==='empresa'); if(emp) $('posCli').value=emp.id; }
       this.refresh(); });
     ['posCli','posCond','posMedio','posDesp'].forEach(id=>$(id).onchange=()=>this.refresh());
@@ -1085,6 +1085,7 @@ const POS = {
     Store.load(); // estado fresco (otra pestaña pudo vender)
     const t=this.calc(), cli=Store.client($('posCli').value), fac=this.tipo==='FAC';
     const fail=msg=>{ err.textContent=msg; UI.toast(msg,'e'); };
+    if(fac&&!Store.data.config.facturaHabilitada) return fail('La emisión de facturas no está habilitada.');
     if(!t.items.length) return fail('El carrito está vacío.');
     // 1) Stock: validación estricta (agrupada por producto)
     for(const i of t.items){ const p=Store.product(i.pid);
