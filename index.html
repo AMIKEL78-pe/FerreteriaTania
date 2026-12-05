@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FerreERP Chile</title>
+<!-- =====================================================================
+     BLOQUE 1: ESTRUCTURA HTML + CSS (incluye estilos de impresión @media print)
+     ERP para ferretería en Chile — archivo único, sin dependencias externas
+     (funciona sin internet y detrás de firewalls que bloquean CDNs).
+     ===================================================================== -->
+<style>
+:root{
+  --azul:#003366; --azul2:#0a4a85; --fondo:#F4F6F9; --blanco:#fff;
+  --naranja:#FF9900; --naranja2:#e68a00; --texto:#1f2937; --gris:#6b7280;
+  --borde:#e2e8f0; --rojo:#d93025; --verde:#16a34a; --amarillo:#f59e0b;
+  --radio:8px; --sombra:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--texto);font-size:14px}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px}
+.hidden{display:none!important}
+
+/* ---------- Login ---------- */
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#002244,#003366 60%,#0a4a85)}
+.login-box{background:#fff;padding:36px 34px;border-radius:12px;width:360px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.login-box h1{color:var(--azul);font-size:22px;margin-bottom:4px}
+.login-box p{color:var(--gris);margin-bottom:22px;font-size:13px}
+.login-logo{max-height:60px;max-width:200px;margin-bottom:10px}
+
+/* ---------- Layout ---------- */
+#app{display:flex;min-height:100vh}
+#sidebar{width:230px;background:var(--azul);color:#fff;position:fixed;top:0;bottom:0;left:0;display:flex;flex-direction:column;z-index:10}
+.brand{padding:16px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:10px;min-height:70px}
+.brand img{max-width:44px;max-height:44px;background:#fff;border-radius:6px;padding:2px}
+.brand .bname{font-weight:700;font-size:15px;line-height:1.2}
+.brand .bsub{font-size:11px;opacity:.7}
+#menu{flex:1;overflow-y:auto;padding:8px 0}
+#menu a{display:flex;align-items:center;gap:10px;padding:10px 18px;color:#cfe0f3;text-decoration:none;font-size:14px;border-left:3px solid transparent}
+#menu a:hover{background:rgba(255,255,255,.06);color:#fff}
+#menu a.active{background:rgba(255,255,255,.1);color:#fff;border-left-color:var(--naranja)}
+#menu .ico{width:20px;text-align:center}
+.side-foot{padding:10px 16px;font-size:11px;opacity:.6;border-top:1px solid rgba(255,255,255,.1)}
+#main{margin-left:230px;flex:1;display:flex;flex-direction:column;min-width:0}
+#topbar{height:58px;background:var(--azul);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--naranja)}
+#topbar .tinfo{font-size:13px;opacity:.9}
+#topbar .tuser{display:flex;align-items:center;gap:12px;font-size:13px}
+.badge-rol{background:var(--naranja);color:#002244;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+#content{padding:22px;flex:1}
+h2.title{font-size:20px;color:var(--azul);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* ---------- Componentes ---------- */
+.card{background:#fff;border-radius:var(--radio);box-shadow:var(--sombra);padding:18px;margin-bottom:18px}
+.card h3{font-size:15px;color:var(--azul);margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border-radius:var(--radio);box-shadow:var(--sombra);padding:16px;border-left:4px solid var(--azul)}
+.kpi .k{font-size:12px;color:var(--gris);text-transform:uppercase;letter-spacing:.4px}
+.kpi .v{font-size:24px;font-weight:700;color:var(--azul);margin-top:6px}
+.kpi.warn{border-left-color:var(--rojo)} .kpi.warn .v{color:var(--rojo)}
+.kpi.ok{border-left-color:var(--verde)} .kpi.or{border-left-color:var(--naranja)}
+.btn{border:none;border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;background:#e5e7eb;color:var(--texto);display:inline-flex;align-items:center;gap:6px}
+.btn:hover{filter:brightness(.95)}
+.btn-p{background:var(--naranja);color:#1a1a1a}.btn-p:hover{background:var(--naranja2)}
+.btn-a{background:var(--azul);color:#fff}
+.btn-r{background:var(--rojo);color:#fff}
+.btn-v{background:var(--verde);color:#fff}
+.btn-sm{padding:4px 9px;font-size:12px}
+.btn-lg{padding:13px 18px;font-size:16px;width:100%;justify-content:center}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;border-bottom:1px solid var(--borde);text-align:left;vertical-align:middle}
+th{background:#f8fafc;font-size:12px;text-transform:uppercase;color:var(--gris);font-weight:600;position:sticky;top:0}
+tr:hover td{background:#fafcff}
+.r{text-align:right}.c{text-align:center}
+.tbl-wrap{overflow:auto;max-height:62vh}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.t-ok{background:#dcfce7;color:#166534}.t-warn{background:#fef3c7;color:#92400e}
+.t-bad{background:#fee2e2;color:#991b1b}.t-info{background:#dbeafe;color:#1e40af}.t-gray{background:#e5e7eb;color:#374151}
+tr.low td{background:#fff5f5}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:12px;font-weight:600;color:#374151}
+.fg input,.fg select,.fg textarea{padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
+.fg.full{grid-column:1/-1}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar input,.toolbar select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px}
+.muted{color:var(--gris);font-size:12px}
+.err{color:var(--rojo);font-size:12px;min-height:16px}
+
+/* ---------- POS ---------- */
+.pos{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
+.pos-search{width:100%;padding:12px 14px;font-size:16px;border:2px solid var(--azul);border-radius:8px}
+.results{max-height:230px;overflow:auto;margin-top:8px;border:1px solid var(--borde);border-radius:6px}
+.results div.it{padding:8px 12px;border-bottom:1px solid var(--borde);display:flex;justify-content:space-between;gap:10px;cursor:pointer}
+.results div.it:hover{background:#fff7e6}
+.results div.it.nostock{opacity:.5;cursor:not-allowed}
+.cart input{width:90px;padding:5px;border:1px solid #cbd5e1;border-radius:4px;text-align:right}
+.totals{border-top:2px solid var(--borde);margin-top:10px;padding-top:10px}
+.totals div{display:flex;justify-content:space-between;padding:3px 0}
+.totals .big{font-size:22px;font-weight:800;color:var(--azul)}
+.seg{display:flex;gap:0;border:1px solid var(--azul);border-radius:6px;overflow:hidden;margin-bottom:10px}
+.seg button{flex:1;border:none;background:#fff;padding:9px;font-weight:700;color:var(--azul)}
+.seg button.on{background:var(--azul);color:#fff}
+
+/* ---------- Modal ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(0,20,40,.55);display:flex;align-items:flex-start;justify-content:center;z-index:100;overflow:auto;padding:30px 10px}
+.modal{background:#fff;border-radius:10px;width:720px;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal.wide{width:960px}
+.modal-h{padding:14px 18px;border-bottom:1px solid var(--borde);display:flex;justify-content:space-between;align-items:center;background:var(--azul);color:#fff;border-radius:10px 10px 0 0}
+.modal-h h3{font-size:16px}
+.modal-h .x{background:none;border:none;color:#fff;font-size:22px}
+.modal-b{padding:18px;max-height:70vh;overflow:auto}
+.modal-f{padding:12px 18px;border-top:1px solid var(--borde);display:flex;justify-content:flex-end;gap:10px}
+#toast{position:fixed;bottom:22px;right:22px;z-index:300;display:flex;flex-direction:column;gap:8px}
+#toast div{background:#1f2937;color:#fff;padding:11px 16px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px;max-width:380px}
+#toast div.e{background:var(--rojo)}#toast div.s{background:var(--verde)}
+
+/* ---------- Documento tributario (vista e impresión) ---------- */
+#printArea{display:none}
+.doc{background:#fff;width:100%;max-width:800px;margin:0 auto;padding:26px;color:#000;font-size:12px;font-family:Arial,sans-serif}
+.doc-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start}
+.doc-emisor{flex:1;display:flex;gap:12px}
+.doc-emisor img{max-width:110px;max-height:80px;object-fit:contain}
+.doc-emisor .rs{font-size:16px;font-weight:700;text-transform:uppercase}
+.sii-box{border:3px solid #d00;color:#d00;text-align:center;padding:10px 14px;width:250px;font-weight:700;font-size:14px;line-height:1.6}
+.sii-sub{text-align:center;color:#d00;font-size:11px;font-weight:700;margin-top:4px;width:250px}
+.doc-cli{border:1px solid #000;margin:14px 0;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:3px 20px}
+.doc table th{background:#eee;color:#000;border:1px solid #000;font-size:11px;position:static}
+.doc table td{border:1px solid #000;padding:5px 7px}
+.doc-foot{display:flex;justify-content:space-between;gap:20px;margin-top:14px}
+.timbre{width:300px;border:1px dashed #555;padding:10px;text-align:center;font-size:10px}
+.timbre .pdf417{height:70px;margin:6px auto;background:repeating-linear-gradient(90deg,#000 0 2px,#fff 2px 4px,#000 4px 5px,#fff 5px 8px);opacity:.85}
+.doc-tot{width:260px}
+.doc-tot td{border:1px solid #000}
+.doc-tot .g td{font-weight:700;font-size:14px}
+.doc-note{margin-top:12px;font-size:10px;color:#333;border-top:1px solid #ccc;padding-top:6px}
+.nula{position:relative}
+.nula:after{content:"ANULADA";position:absolute;top:35%;left:20%;font-size:90px;color:rgba(220,0,0,.25);transform:rotate(-25deg);font-weight:900;pointer-events:none}
+
+@media print{
+  @page{size:letter;margin:10mm}
+  body{background:#fff}
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{display:block!important;position:absolute;left:0;top:0;width:100%}
+  .doc{padding:0;max-width:none}
+}
+@media (max-width:1366px){.pos{grid-template-columns:1fr 340px}}
+</style>
+</head>
+<body>
+
+<!-- ===== Pantalla de login ===== -->
+<div id="login">
+  <div class="login-box">
+    <img id="loginLogo" class="login-logo hidden" alt="">
+    <h1 id="loginName">FerreERP Chile</h1>
+    <p>Sistema de gestión para ferreterías — ingrese sus credenciales</p>
+    <form id="loginForm" autocomplete="off">
+      <div class="fg" style="margin-bottom:12px"><label>Usuario</label><input id="lgUser" required></div>
+      <div class="fg" style="margin-bottom:6px"><label>Contraseña</label><input id="lgPass" type="password" required></div>
+      <div class="err" id="lgErr"></div>
+      <button class="btn btn-p btn-lg" type="submit">Ingresar</button>
+    </form>
+    <p class="muted" style="margin-top:14px;margin-bottom:0">Primer ingreso: <b>admin / admin123</b> (se pedirá cambiarla).</p>
+  </div>
+</div>
+
+<!-- ===== Aplicación ===== -->
+<div id="app" class="hidden">
+  <aside id="sidebar">
+    <div class="brand"><img id="sbLogo" class="hidden" alt=""><div><div class="bname" id="sbName">FerreERP</div><div class="bsub">ERP Ferretería</div></div></div>
+    <nav id="menu"></nav>
+    <div class="side-foot">FerreERP v1.0 · datos locales</div>
+  </aside>
+  <div id="main">
+    <header id="topbar">
+      <div class="tinfo" id="tbEmpresa"></div>
+      <div class="tuser"><span id="tbUser"></span><span class="badge-rol" id="tbRol"></span>
+        <button class="btn btn-sm" onclick="UI.cambiarClave()">🔑 Clave</button>
+        <button class="btn btn-sm btn-p" onclick="UI.logout()">Salir</button></div>
+    </header>
+    <main id="content"></main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+/* =====================================================================
+   BLOQUE 2: LÓGICA DE DATOS
+   - Persistencia en localStorage (una sola clave, JSON versionado)
+   - Hash SHA-256 con sal + iteraciones (contraseñas nunca en texto plano)
+   - Validación de RUT chileno (módulo 11)
+   - Formato CLP, cantidades decimales, redondeo legal de efectivo
+   ===================================================================== */
+'use strict';
+const DB_KEY = 'ferreERP_db_v1';
+const SESSION_KEY = 'ferreERP_session';
+const IVA = 0.19;
+
+/* ---------- SHA-256 en JS puro (no depende de crypto.subtle ni de HTTPS) ---------- */
+function sha256(str){
+  str = unescape(encodeURIComponent(str));
+  const K=[],H=[]; let n=2,c=0;
+  const isP=x=>{for(let i=2;i*i<=x;i++) if(x%i===0) return false; return true;};
+  const frac=x=>((x-Math.floor(x))*4294967296)|0;
+  while(c<64){ if(isP(n)){ if(c<8) H[c]=frac(Math.pow(n,1/2)); K[c]=frac(Math.pow(n,1/3)); c++; } n++; }
+  const bitLen=str.length*8;
+  str+='\x80'; while(str.length%64!==56) str+='\x00';
+  const words=[];
+  for(let i=0;i<str.length;i++) words[i>>2]|=str.charCodeAt(i)<<((3-i%4)*8);
+  words.push((bitLen/4294967296)|0); words.push(bitLen|0);
+  const rr=(v,a)=>(v>>>a)|(v<<(32-a));
+  let h=H.slice();
+  for(let j=0;j<words.length;j+=16){
+    const W=words.slice(j,j+16), o=h.slice();
+    for(let i=0;i<64;i++){
+      if(i>=16){ const a=W[i-15], b=W[i-2];
+        W[i]=(W[i-16]+(rr(a,7)^rr(a,18)^(a>>>3))+W[i-7]+(rr(b,17)^rr(b,19)^(b>>>10)))|0; }
+      const a=h[0], e=h[4];
+      const t1=(h[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&h[5])^(~e&h[6]))+K[i]+(W[i]|0))|0;
+      const t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&h[1])^(a&h[2])^(h[1]&h[2])))|0;
+      h=[(t1+t2)|0].concat(h); h[4]=(h[4]+t1)|0; h.pop();
+    }
+    for(let i=0;i<8;i++) h[i]=(h[i]+o[i])|0;
+  }
+  return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
+/** Hash de contraseña: sal por usuario + 500 iteraciones (dificulta fuerza bruta). */
+function hashPass(pass,salt){ let h=salt+':'+pass; for(let i=0;i<500;i++) h=sha256(h+salt); return h; }
+function newSalt(){ return Array.from({length:16},()=>Math.floor(Math.random()*16).toString(16)).join(''); }
+
+/* ---------- Utilidades generales ---------- */
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const nowISO = () => new Date().toISOString();
+const addDays = (iso,n) => { const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+Number(n)); return d.toISOString().slice(0,10); };
+const fdate = iso => iso ? iso.slice(0,10).split('-').reverse().join('-') : '';
+const fdt = iso => { if(!iso) return ''; const d=new Date(iso); return d.toLocaleDateString('es-CL')+' '+d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}); };
+const localDay = iso => { const d=new Date(iso); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+function esc(s){ return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+
+/** Formato CLP: $15.490 (punto como separador de miles, sin decimales). */
+function clp(n){ n=Math.round(Number(n)||0); const s=String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); return (n<0?'-$':'$')+s; }
+/** Formato de cantidades: hasta 3 decimales con coma (1,5 KG). */
+function qty(n){ n=Number(n)||0; const [e,d]=(Math.round(n*1000)/1000).toString().split('.'); return e.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(d?','+d:''); }
+/** Lee números escritos con coma o punto decimal. */
+function num(v){ if(typeof v==='number') return v; v=String(v??'').trim().replace(/\s/g,''); if(v.includes(',')) v=v.replace(/\./g,'').replace(',','.'); return Number(v); }
+/** Redondeo legal de pagos en efectivo (Ley 20.956): 1–5 baja a 0, 6–9 sube a 10. */
+function redondeoEfectivo(t){ const r=t%10; return r<=5 ? t-r : t+(10-r); }
+/** Desglose desde total con IVA incluido. */
+function desglose(total){ const neto=Math.round(total/(1+IVA)); return {neto, iva:total-neto, total}; }
+
+/* ---------- RUT chileno (módulo 11) ---------- */
+const RUT = {
+  clean: r => String(r||'').replace(/[^0-9kK]/g,'').toUpperCase(),
+  dv(cuerpo){ let s=0,m=2; for(let i=cuerpo.length-1;i>=0;i--){ s+=Number(cuerpo[i])*m; m=m===7?2:m+1; } const r=11-(s%11); return r===11?'0':r===10?'K':String(r); },
+  valid(r){ const c=RUT.clean(r); if(c.length<2) return false; const cuerpo=c.slice(0,-1), dv=c.slice(-1); if(!/^\d+$/.test(cuerpo)||Number(cuerpo)<1000000) return false; return RUT.dv(cuerpo)===dv; },
+  format(r){ const c=RUT.clean(r); if(c.length<2) return r||''; const cuerpo=c.slice(0,-1).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); return cuerpo+'-'+c.slice(-1); }
+};
+
+/* ---------- Unidades de medida ---------- */
+const UNIDADES = { UN:'Unidad', KG:'Kilogramo', MT:'Metro', LT:'Litro', CAM:'Camionada' };
+const permiteDecimal = u => u!=='UN';
+
+/* ---------- Roles y permisos (RBAC) ---------- */
+const ROLES = {
+  superadmin:{label:'SuperAdministrador', mods:['dashboard','pos','ventas','inventario','compras','proveedores','clientes','cobranzas','reportes','usuarios','config','respaldo'], perms:['costos','margen','editInv','anular','importar','vender']},
+  admin:{label:'Administrador', mods:['dashboard','pos','ventas','inventario','compras','proveedores','clientes','cobranzas','reportes','respaldo'], perms:['costos','editInv','anular','vender']},
+  vendedor:{label:'Vendedor', mods:['dashboard','pos','ventas','inventario','clientes'], perms:['vender']},
+  comprador:{label:'Comprador', mods:['dashboard','inventario','compras','proveedores'], perms:['costos','editInv']},
+  tesorero:{label:'Tesorero', mods:['dashboard','ventas','cobranzas','reportes','clientes'], perms:[]}
+};
+const MODULOS = {
+  dashboard:['📊','Dashboard'], pos:['🛒','Punto de Venta'], ventas:['🧾','Documentos emitidos'],
+  inventario:['📦','Almacén'], compras:['🚚','Compras'], proveedores:['🏭','Proveedores'],
+  clientes:['👥','Clientes'], cobranzas:['💰','Cobranzas'], reportes:['📈','Reportes'],
+  usuarios:['🔐','Usuarios'], config:['⚙️','Configuración'], respaldo:['💾','Respaldo']
+};
+const MEDIOS = { EFE:'Efectivo', TRA:'Transferencia', DEB:'Débito', CRE:'Crédito', CHE:'Cheque' };
+const DESPACHOS = { RET:'Retiro en tienda', DOM:'Despacho a domicilio', OBR:'Despacho a obra' };
+const TIPODOC = { BOL:'Boleta Electrónica', FAC:'Factura Electrónica', NC:'Nota de Crédito Electrónica' };
+const SII_COD = { BOL:39, FAC:33, NC:61 };
+
+/* ---------- Capa de persistencia ---------- */
+const Store = {
+  data:null,
+  defaults(){
+    const salt=newSalt();
+    const p=(sku,nombre,cat,unidad,stock,min,costo,precio)=>({id:uid(),sku,nombre,categoria:cat,unidad,stock,stockMin:min,costo,precio,activo:true});
+    return {
+      version:1,
+      config:{ nombre:'Ferretería Demo', razonSocial:'Ferretería Demo SpA', rut:'76.086.428-5', giro:'Venta al por menor de artículos de ferretería y materiales de construcción',
+        direccion:'Av. Providencia 1234', comuna:'Providencia', ciudad:'Santiago', telefono:'+56 2 2345 6789', email:'ventas@ferreteriademo.cl', web:'',
+        logo:'', costoDomicilio:5990, costoObra:19990, plazoCredito:30, notaPie:'Documento generado por sistema interno. Para validez tributaria debe emitirse y timbrarse a través del SII o un proveedor de facturación electrónica autorizado.',
+        resolucion:'Res. Ex. SII N° 80 del 2014' },
+      seq:{ BOL:1, FAC:1, NC:1, OC:1 },
+      users:[{ id:uid(), username:'admin', nombre:'Dueño (SuperAdmin)', rol:'superadmin', salt, hash:hashPass('admin123',salt), activo:true, mustChange:true, creado:nowISO() }],
+      products:[
+        p('CEM-25','Cemento Polpaico 25 kg','Construcción','UN',120,30,3900,5990),
+        p('FIE-8','Fierro estriado 8 mm x 6 m','Construcción','UN',300,80,2650,3990),
+        p('CLA-3','Clavo corriente 3"','Fijaciones','KG',85.5,20,1450,2390),
+        p('TOR-6','Tornillo volcanita 6x1 1/4" (granel)','Fijaciones','KG',40,10,3200,5290),
+        p('CAB-12','Cable eléctrico THHN 12 AWG','Electricidad','MT',500,100,320,590),
+        p('MAN-1','Manguera jardín 1/2"','Jardín','MT',150,40,390,790),
+        p('DIL-1','Diluyente sintético','Pinturas','LT',60,15,1890,3290),
+        p('LAT-GL','Látex blanco tineta 1 galón','Pinturas','UN',8,10,8900,14990),
+        p('ARI-CAM','Arena gruesa','Áridos','CAM',6,2,95000,149000),
+        p('GRA-CAM','Gravilla','Áridos','CAM',4,2,105000,159000),
+        p('MAR-16','Martillo carpintero 16 oz','Herramientas','UN',25,5,5400,9990),
+        p('HUI-PVC','Huincha aisladora PVC','Electricidad','UN',3,12,390,890)
+      ],
+      clients:[
+        { id:'CF', tipo:'persona', rut:'66.666.666-6', nombre:'Consumidor Final', giro:'', direccion:'', comuna:'', telefono:'', email:'', credito:false, limite:0, sistema:true },
+        { id:uid(), tipo:'empresa', rut:'76.354.771-K', nombre:'Constructora Los Andes Ltda.', giro:'Construcción de edificios', direccion:'Los Militares 5620, of. 301', comuna:'Las Condes', telefono:'+56 9 8765 4321', email:'compras@losandes.cl', credito:true, limite:3000000 }
+      ],
+      suppliers:[
+        { id:uid(), rut:'96.524.140-K', nombre:'Distribuidora Ferretera Sur S.A.', giro:'Venta al por mayor de ferretería', direccion:'Camino a Melipilla 9800', comuna:'Maipú', telefono:'+56 2 2555 0000', email:'ventas@ferresur.cl', contacto:'Juan Pérez', plazo:30 }
+      ],
+      sales:[], purchases:[], movements:[], creditNotes:[], log:[]
+    };
+  },
+  load(){
+    try{ const raw=localStorage.getItem(DB_KEY); this.data = raw ? JSON.parse(raw) : null; }catch(e){ this.data=null; }
+    if(!this.data || !this.data.version){ this.data=this.defaults(); this.save(); }
+    return this.data;
+  },
+  save(){
+    try{ localStorage.setItem(DB_KEY, JSON.stringify(this.data)); return true; }
+    catch(e){ UI.toast('No se pudo guardar: almacenamiento del navegador lleno. Exporte un respaldo y reduzca el logo.','e'); return false; }
+  },
+  sizeKB(){ return Math.round((localStorage.getItem(DB_KEY)||'').length*2/1024); },
+  audit(accion,detalle){ const u=Auth.user; this.data.log.unshift({fecha:nowISO(),user:u?u.username:'-',accion,detalle}); if(this.data.log.length>500) this.data.log.length=500; },
+  nextFolio(tipo){ const f=this.data.seq[tipo]; this.data.seq[tipo]=f+1; return f; },
+  /** Registra un movimiento de inventario (kárdex) y aplica el cambio de stock. */
+  move(prod,cant,tipo,ref){
+    prod.stock=Math.round((prod.stock+cant)*1000)/1000;
+    this.data.movements.push({id:uid(),fecha:nowISO(),pid:prod.id,tipo,cant,saldo:prod.stock,ref,user:Auth.user?Auth.user.username:'-'});
+  },
+  product(id){ return this.data.products.find(p=>p.id===id); },
+  client(id){ return this.data.clients.find(c=>c.id===id); },
+  supplier(id){ return this.data.suppliers.find(s=>s.id===id); },
+  userName(id){ const u=this.data.users.find(x=>x.id===id); return u?u.nombre:'-'; }
+};
+
+/* ---------- Estado de cuentas (por cobrar / por pagar) ---------- */
+function estadoCuenta(doc){
+  if(doc.anulada) return 'Anulada';
+  if(doc.saldo<=0) return 'Pagado';
+  if(doc.vence && doc.vence<today()) return 'Vencido';
+  return 'Pendiente';
+}
+function tagEstado(e){ const m={Pagado:'t-ok',Pagada:'t-ok',Pendiente:'t-warn',Vencido:'t-bad',Anulada:'t-gray',Emitida:'t-info',Recibida:'t-ok'}; return `<span class="tag ${m[e]||'t-gray'}">${e}</span>`; }
+function deudaCliente(cid){ return Store.data.sales.filter(s=>s.clienteId===cid&&!s.anulada&&s.saldo>0).reduce((a,s)=>a+s.saldo,0); }
+
+/* ---------- Autenticación ---------- */
+const Auth = {
+  user:null, intentos:{},
+  login(username,pass){
+    const u=Store.data.users.find(x=>x.username.toLowerCase()===username.trim().toLowerCase());
+    const k=username.toLowerCase(); const it=this.intentos[k]||{n:0,hasta:0};
+    if(it.hasta>Date.now()) return {ok:false,msg:'Usuario bloqueado temporalmente por intentos fallidos. Espere 60 segundos.'};
+    if(!u || !u.activo || hashPass(pass,u.salt)!==u.hash){
+      it.n++; if(it.n>=5){ it.hasta=Date.now()+60000; it.n=0; } this.intentos[k]=it;
+      return {ok:false,msg:'Usuario o contraseña incorrectos.'};
+    }
+    this.intentos[k]={n:0,hasta:0}; this.user=u; sessionStorage.setItem(SESSION_KEY,u.id);
+    Store.audit('LOGIN','Ingreso al sistema'); Store.save();
+    return {ok:true};
+  },
+  restore(){ const id=sessionStorage.getItem(SESSION_KEY); const u=id&&Store.data.users.find(x=>x.id===id&&x.activo); this.user=u||null; return !!u; },
+  logout(){ this.user=null; sessionStorage.removeItem(SESSION_KEY); },
+  can(perm){ return !!this.user && ROLES[this.user.rol].perms.includes(perm); },
+  mod(m){ return !!this.user && ROLES[this.user.rol].mods.includes(m); }
+};
+
+/* =====================================================================
+   BLOQUE 3: LÓGICA DE INTERFAZ
+   Navegación por rol, CRUDs, POS con carrito/IVA, compras, cobranzas,
+   reportes, respaldo y generación del documento imprimible.
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const UI = {
+  current:'dashboard',
+  toast(msg,t=''){ const d=document.createElement('div'); d.className=t; d.textContent=msg; $('toast').appendChild(d); setTimeout(()=>d.remove(),4200); },
+  /** Modal genérico: devuelve el elemento raíz. onSave retorna true para cerrar. */
+  modal(title,body,{onSave=null,saveText='Guardar',wide=false,extraBtns=''}={}){
+    const root=$('modalRoot'); const bg=document.createElement('div'); bg.className='modal-bg';
+    bg.innerHTML=`<div class="modal ${wide?'wide':''}"><div class="modal-h"><h3>${title}</h3><button class="x" type="button">×</button></div>
+      <div class="modal-b">${body}</div><div class="modal-f">${extraBtns}<button class="btn" data-close>Cerrar</button>${onSave?`<button class="btn btn-p" data-save>${saveText}</button>`:''}</div></div>`;
+    root.appendChild(bg);
+    const close=()=>bg.remove();
+    bg.querySelector('.x').onclick=close; bg.querySelector('[data-close]').onclick=close;
+    if(onSave) bg.querySelector('[data-save]').onclick=()=>{ if(onSave(bg)!==false) close(); };
+    const first=bg.querySelector('input:not([type=hidden]),select'); if(first) setTimeout(()=>first.focus(),50);
+    return bg;
+  },
+  closeModals(){ $('modalRoot').innerHTML=''; },
+  val(root,name){ const el=root.querySelector(`[name="${name}"]`); if(!el) return ''; if(el.type==='checkbox') return el.checked; return el.value.trim(); },
+
+  /* ---------- Arranque y sesión ---------- */
+  init(){
+    Store.load(); this.applyBranding();
+    $('loginForm').onsubmit=e=>{ e.preventDefault();
+      const r=Auth.login($('lgUser').value,$('lgPass').value);
+      if(!r.ok){ $('lgErr').textContent=r.msg; return; }
+      $('lgErr').textContent=''; $('lgPass').value=''; this.enter();
+    };
+    if(Auth.restore()) this.enter();
+  },
+  enter(){
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    const u=Auth.user; $('tbUser').textContent='👤 '+u.nombre; $('tbRol').textContent=ROLES[u.rol].label;
+    this.buildMenu(); this.go(Auth.mod('dashboard')?'dashboard':ROLES[u.rol].mods[0]);
+    if(u.mustChange) this.cambiarClave(true);
+  },
+  logout(){ Store.audit('LOGOUT',''); Store.save(); Auth.logout(); this.closeModals(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('lgUser').focus(); },
+  applyBranding(){
+    const c=Store.data.config;
+    $('sbName').textContent=c.nombre||'FerreERP'; $('loginName').textContent=c.nombre||'FerreERP Chile';
+    document.title=(c.nombre||'FerreERP')+' · ERP';
+    for(const id of ['sbLogo','loginLogo']){ const im=$(id); if(c.logo){ im.src=c.logo; im.classList.remove('hidden'); } else im.classList.add('hidden'); }
+    $('tbEmpresa').textContent=`${c.razonSocial||''} · RUT ${c.rut||''} · ${c.direccion||''}, ${c.comuna||''} · ${c.telefono||''}`;
+  },
+  buildMenu(){
+    $('menu').innerHTML=ROLES[Auth.user.rol].mods.map(m=>`<a href="#" data-m="${m}"><span class="ico">${MODULOS[m][0]}</span>${MODULOS[m][1]}</a>`).join('');
+    $('menu').querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault(); this.go(a.dataset.m);});
+  },
+  /** Navegación protegida: un rol nunca puede renderizar un módulo no autorizado. */
+  go(m){
+    if(!Auth.user) return;
+    if(!Auth.mod(m)){ this.toast('Acceso denegado a este módulo.','e'); return; }
+    this.current=m; $('menu').querySelectorAll('a').forEach(a=>a.classList.toggle('active',a.dataset.m===m));
+    Store.load(); // recarga por si otra pestaña modificó datos
+    Auth.user=Store.data.users.find(u=>u.id===Auth.user.id)||Auth.user;
+    Views[m]();
+    window.scrollTo(0,0);
+  },
+  refresh(){ this.go(this.current); },
+
+  cambiarClave(forzado=false){
+    const m=this.modal(forzado?'Cambio de contraseña obligatorio':'Cambiar contraseña',`
+      ${forzado?'<p class="muted" style="margin-bottom:12px">Por seguridad, cambie la contraseña inicial antes de continuar.</p>':''}
+      <div class="form-grid"><div class="fg"><label>Contraseña actual</label><input type="password" name="a"></div>
+      <div class="fg"><label>Nueva contraseña (mín. 8, con letras y números)</label><input type="password" name="n"></div>
+      <div class="fg"><label>Repetir nueva</label><input type="password" name="r"></div></div><div class="err" id="ccErr"></div>`,
+      {onSave:bg=>{
+        const u=Store.data.users.find(x=>x.id===Auth.user.id);
+        const a=this.val(bg,'a'), n=bg.querySelector('[name=n]').value, r=bg.querySelector('[name=r]').value;
+        if(hashPass(a,u.salt)!==u.hash){ $('ccErr').textContent='La contraseña actual no es correcta.'; return false; }
+        if(n.length<8||!/[a-zA-Z]/.test(n)||!/\d/.test(n)){ $('ccErr').textContent='La nueva contraseña debe tener al menos 8 caracteres, letras y números.'; return false; }
+        if(n!==r){ $('ccErr').textContent='Las contraseñas no coinciden.'; return false; }
+        if(n==='admin123'){ $('ccErr').textContent='No puede reutilizar la contraseña inicial.'; return false; }
+        u.salt=newSalt(); u.hash=hashPass(n,u.salt); u.mustChange=false; Auth.user=u;
+        Store.audit('CLAVE','Cambio de contraseña'); Store.save(); this.toast('Contraseña actualizada.','s');
+      }});
+    if(forzado){ m.querySelector('.x').remove(); m.querySelector('[data-close]').remove(); }
+  }
+};
+
+/* ---------- Helpers de render ---------- */
+const opt = (obj,sel) => Object.entries(obj).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${esc(v)}</option>`).join('');
+const fg = (label,input,full=false) => `<div class="fg ${full?'full':''}"><label>${label}</label>${input}</div>`;
+const inp = (name,val='',attrs='') => `<input name="${name}" value="${esc(val)}" ${attrs}>`;
+
+/* =====================================================================
+   VISTAS (un objeto por módulo)
+   ===================================================================== */
+const Views = {
+
+/* ---------------- DASHBOARD ---------------- */
+dashboard(){
+  const d=Store.data, hoy=today();
+  const ventasHoy=d.sales.filter(s=>!s.anulada&&localDay(s.fecha)===hoy);
+  const totHoy=ventasHoy.reduce((a,s)=>a+s.total,0);
+  const criticos=d.products.filter(p=>p.activo&&p.stock<=p.stockMin);
+  const cxc=d.sales.filter(s=>!s.anulada&&s.saldo>0);
+  const vencidas=cxc.filter(s=>estadoCuenta(s)==='Vencido');
+  const mes=hoy.slice(0,7);
+  const ventasMes=d.sales.filter(s=>!s.anulada&&localDay(s.fecha).startsWith(mes));
+  const cxp=d.purchases.filter(p=>p.estado==='Recibida'&&p.saldo>0);
+  let kp=`<div class="kpi ok"><div class="k">Ventas del día</div><div class="v">${clp(totHoy)}</div><div class="muted">${ventasHoy.length} documento(s)</div></div>
+    <div class="kpi"><div class="k">Ventas del mes</div><div class="v">${clp(ventasMes.reduce((a,s)=>a+s.total,0))}</div><div class="muted">${ventasMes.length} documento(s)</div></div>
+    <div class="kpi warn"><div class="k">Stock crítico</div><div class="v">${criticos.length}</div><div class="muted">productos bajo mínimo</div></div>`;
+  if(Auth.mod('cobranzas')) kp+=`<div class="kpi or"><div class="k">Por cobrar</div><div class="v">${clp(cxc.reduce((a,s)=>a+s.saldo,0))}</div><div class="muted">${vencidas.length} vencida(s)</div></div>`;
+  if(Auth.can('costos')&&Auth.mod('compras')) kp+=`<div class="kpi"><div class="k">Por pagar a proveedores</div><div class="v">${clp(cxp.reduce((a,p)=>a+p.saldo,0))}</div><div class="muted">${cxp.length} factura(s)</div></div>`;
+  if(Auth.can('margen')){ const neto=ventasMes.reduce((a,s)=>a+s.neto,0), costo=ventasMes.reduce((a,s)=>a+s.items.reduce((b,i)=>b+Math.round(i.costo*i.cant),0),0);
+    kp+=`<div class="kpi ok"><div class="k">Margen bruto del mes</div><div class="v">${clp(neto-costo)}</div><div class="muted">${neto?((neto-costo)/neto*100).toFixed(1):0}% sobre neto</div></div>`; }
+  const ult=d.sales.slice(-8).reverse();
+  $('content').innerHTML=`<h2 class="title">Dashboard <span class="muted">${new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></h2>
+  <div class="kpis">${kp}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+    <div class="card"><h3>⚠️ Stock crítico</h3>${criticos.length?`<div class="tbl-wrap" style="max-height:320px"><table><tr><th>SKU</th><th>Producto</th><th class="r">Stock</th><th class="r">Mínimo</th></tr>
+      ${criticos.map(p=>`<tr class="low"><td>${esc(p.sku)}</td><td>${esc(p.nombre)}</td><td class="r"><b style="color:var(--rojo)">${qty(p.stock)} ${p.unidad}</b></td><td class="r">${qty(p.stockMin)}</td></tr>`).join('')}</table></div>`:'<p class="muted">Sin productos bajo el mínimo. ✅</p>'}</div>
+    <div class="card"><h3>🧾 Últimos documentos</h3>${ult.length?`<table><tr><th>Doc</th><th>Cliente</th><th class="r">Total</th><th>Estado</th></tr>
+      ${ult.map(s=>`<tr><td>${s.tipo} ${s.folio}</td><td>${esc(s.cliente.nombre)}</td><td class="r">${clp(s.total)}</td><td>${tagEstado(estadoCuenta(s))}</td></tr>`).join('')}</table>`:'<p class="muted">Aún no hay ventas.</p>'}</div>
+  </div>`;
+},
+
+/* ---------------- PUNTO DE VENTA ---------------- */
+pos(){
+  if(!Auth.can('vender')){ $('content').innerHTML='<p>Sin permiso para vender.</p>'; return; }
+  POS.reset();
+  const cfg=Store.data.config;
+  $('content').innerHTML=`<h2 class="title">Punto de Venta</h2>
+  <div class="pos">
+    <div>
+      <div class="card">
+        <input id="posQ" class="pos-search" placeholder="🔍 Buscar por SKU o nombre (Enter agrega el SKU exacto)" autocomplete="off">
+        <div class="results" id="posRes"></div>
+      </div>
+      <div class="card cart"><h3>Carrito</h3><div id="posCart"></div></div>
+    </div>
+    <div class="card">
+      <div class="seg" id="posTipo"><button data-t="BOL" class="on">Boleta</button><button data-t="FAC">Factura</button></div>
+      <div class="form-grid" style="grid-template-columns:1fr">
+        ${fg('Cliente',`<div style="display:flex;gap:6px"><select id="posCli" style="flex:1"></select><button class="btn btn-sm btn-a" type="button" onclick="Views.clienteForm(null,id=>{POS.loadClientes(id)})">+</button></div>`)}
+        <div id="posCliInfo" class="muted"></div>
+        ${fg('Condición de pago',`<select id="posCond"><option value="CONTADO">Contado</option><option value="CREDITO">Crédito (cuenta corriente)</option></select>`)}
+        <div id="posPagoBox">
+          ${fg('Medio de pago',`<select id="posMedio">${opt(MEDIOS,'EFE')}</select>`)}
+          <div id="posMedioExtra" style="margin-top:8px"></div>
+        </div>
+        ${fg('Despacho',`<select id="posDesp">${opt(DESPACHOS,'RET')}</select>`)}
+        <div id="posDespExtra"></div>
+      </div>
+      <div class="totals" id="posTot"></div>
+      <div class="err" id="posErr"></div>
+      <button class="btn btn-p btn-lg" id="posEmit">Emitir documento</button>
+      <button class="btn btn-sm" style="margin-top:8px;width:100%;justify-content:center" onclick="POS.reset();POS.refresh()">Vaciar venta</button>
+      <p class="muted" style="margin-top:8px">Despacho domicilio ${clp(cfg.costoDomicilio)} · obra ${clp(cfg.costoObra)} (IVA incl.)</p>
+    </div>
+  </div>`;
+  POS.bind(); POS.loadClientes('CF'); POS.search(''); POS.refresh(); $('posQ').focus();
+},
+
+/* ---------------- DOCUMENTOS EMITIDOS ---------------- */
+ventas(){
+  const d=Store.data;
+  const f=Views._vf||(Views._vf={desde:today().slice(0,8)+'01',hasta:today(),tipo:'',q:''});
+  let lista=d.sales.filter(s=>{ const dia=localDay(s.fecha); return dia>=f.desde&&dia<=f.hasta&&(!f.tipo||s.tipo===f.tipo)&&
+    (!f.q||(s.cliente.nombre+' '+s.cliente.rut+' '+s.folio).toLowerCase().includes(f.q.toLowerCase())); });
+  if(Auth.user.rol==='vendedor') lista=lista.filter(s=>s.userId===Auth.user.id);
+  lista=lista.slice().reverse();
+  const tot=lista.filter(s=>!s.anulada).reduce((a,s)=>a+s.total,0);
+  $('content').innerHTML=`<h2 class="title">Documentos emitidos <span class="muted">${Auth.user.rol==='vendedor'?'(solo sus ventas)':''}</span></h2>
+  <div class="card"><div class="toolbar">
+    Desde <input type="date" id="vfD" value="${f.desde}"> Hasta <input type="date" id="vfH" value="${f.hasta}">
+    <select id="vfT"><option value="">Todos</option><option value="BOL" ${f.tipo==='BOL'?'selected':''}>Boletas</option><option value="FAC" ${f.tipo==='FAC'?'selected':''}>Facturas</option></select>
+    <input id="vfQ" placeholder="Cliente, RUT o folio" value="${esc(f.q)}">
+    <button class="btn btn-a" id="vfBtn">Filtrar</button><span class="muted">Total válido: <b>${clp(tot)}</b></span></div>
+  <div class="tbl-wrap"><table><tr><th>Fecha</th><th>Documento</th><th>Cliente</th><th>Pago</th><th>Vendedor</th><th class="r">Total</th><th>Estado</th><th></th></tr>
+  ${lista.map(s=>`<tr><td>${fdt(s.fecha)}</td><td><b>${s.tipo} N° ${s.folio}</b></td><td>${esc(s.cliente.nombre)}<br><span class="muted">${esc(s.cliente.rut)}</span></td>
+    <td>${s.condicion==='CREDITO'?'Crédito '+fdate(s.vence):esc(MEDIOS[s.pago.medio])+(s.pago.cuotas>1?' '+s.pago.cuotas+'c':'')}</td><td>${esc(Store.userName(s.userId))}</td>
+    <td class="r">${clp(s.total)}</td><td>${tagEstado(estadoCuenta(s))}</td>
+    <td style="white-space:nowrap"><button class="btn btn-sm btn-a" onclick="Doc.show('${s.id}')">Ver / Imprimir</button>
+    ${Auth.can('anular')&&!s.anulada?`<button class="btn btn-sm btn-r" onclick="Views.anular('${s.id}')">Anular (NC)</button>`:''}
+    ${s.anulada&&s.ncId?`<button class="btn btn-sm" onclick="Doc.showNC('${s.ncId}')">Ver NC</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">Sin documentos en el rango.</td></tr>'}
+  </table></div></div>`;
+  $('vfBtn').onclick=()=>{ Views._vf={desde:$('vfD').value,hasta:$('vfH').value,tipo:$('vfT').value,q:$('vfQ').value}; Views.ventas(); };
+},
+/** Anulación por Nota de Crédito: repone stock y elimina el saldo por cobrar. */
+anular(id){
+  const s=Store.data.sales.find(x=>x.id===id); if(!s||s.anulada) return;
+  UI.modal(`Anular ${s.tipo} N° ${s.folio} mediante Nota de Crédito`,`
+    <p>Se emitirá una <b>Nota de Crédito</b> por ${clp(s.total)}, se repondrá el stock de ${s.items.length} producto(s) y se anulará el saldo por cobrar.</p>
+    ${s.abonos&&s.abonos.length?`<p class="err">Atención: este documento tiene abonos por ${clp(s.abonos.reduce((a,b)=>a+b.monto,0))}. Gestione la devolución de dinero al cliente.</p>`:''}
+    ${fg('Motivo de la anulación',`<input name="motivo" placeholder="Ej: devolución de mercadería, error en documento">`,true)}`,
+  {saveText:'Emitir Nota de Crédito',onSave:bg=>{
+    const motivo=UI.val(bg,'motivo'); if(motivo.length<4){ UI.toast('Indique el motivo.','e'); return false; }
+    const nc={id:uid(),folio:Store.nextFolio('NC'),fecha:nowISO(),refTipo:s.tipo,refFolio:s.folio,refId:s.id,motivo,cliente:s.cliente,items:s.items,despacho:s.despacho,neto:s.neto,iva:s.iva,total:s.total,userId:Auth.user.id};
+    s.items.forEach(i=>{ const p=Store.product(i.pid); if(p) Store.move(p,i.cant,'ANULACIÓN',`NC ${nc.folio} (${s.tipo} ${s.folio})`); });
+    s.anulada=true; s.saldo=0; s.ncId=nc.id; Store.data.creditNotes.push(nc);
+    Store.audit('ANULACION',`${s.tipo} ${s.folio} → NC ${nc.folio}: ${motivo}`); Store.save();
+    UI.toast(`Nota de Crédito N° ${nc.folio} emitida. Stock repuesto.`,'s'); Views.ventas(); Doc.showNC(nc.id);
+  }});
+},
+
+/* ---------------- ALMACÉN / INVENTARIO ---------------- */
+inventario(){
+  const d=Store.data, verC=Auth.can('costos'), verM=Auth.can('margen'), edit=Auth.can('editInv');
+  const f=Views._if||(Views._if={q:'',cat:'',crit:false});
+  const cats=[...new Set(d.products.map(p=>p.categoria))].sort();
+  const lista=d.products.filter(p=>p.activo!==false&&(!f.cat||p.categoria===f.cat)&&(!f.crit||p.stock<=p.stockMin)&&
+    (!f.q||(p.sku+' '+p.nombre).toLowerCase().includes(f.q.toLowerCase())));
+  const valor=lista.reduce((a,p)=>a+p.stock*p.costo,0);
+  $('content').innerHTML=`<h2 class="title">Almacén / Inventario ${edit?'<button class="btn btn-p" onclick="Views.productoForm()">+ Nuevo producto</button>':''}</h2>
+  <div class="card"><div class="toolbar">
+    <input id="ifQ" placeholder="Buscar SKU o nombre" value="${esc(f.q)}" style="min-width:260px">
+    <select id="ifC"><option value="">Todas las categorías</option>${cats.map(c=>`<option ${c===f.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
+    <label><input type="checkbox" id="ifK" ${f.crit?'checked':''}> Solo stock crítico</label>
+    <span class="muted">${lista.length} producto(s)${verC?` · Valorizado a costo: <b>${clp(valor)}</b>`:''}</span></div>
+  <div class="tbl-wrap"><table><tr><th>SKU</th><th>Producto</th><th>Categoría</th><th>Unidad</th><th class="r">Stock</th><th class="r">Mínimo</th>
+    ${verC?'<th class="r">Costo neto</th>':''}<th class="r">Precio (IVA incl.)</th>${verM?'<th class="r">Margen</th>':''}<th>Estado</th><th></th></tr>
+  ${lista.map(p=>{ const low=p.stock<=p.stockMin; const pn=p.precio/(1+IVA); const mg=pn?((pn-p.costo)/pn*100):0;
+    return `<tr class="${low?'low':''}"><td><b>${esc(p.sku)}</b></td><td>${esc(p.nombre)}</td><td>${esc(p.categoria)}</td><td>${p.unidad}</td>
+    <td class="r"><b>${qty(p.stock)}</b></td><td class="r">${qty(p.stockMin)}</td>${verC?`<td class="r">${clp(p.costo)}</td>`:''}<td class="r">${clp(p.precio)}</td>
+    ${verM?`<td class="r" style="color:${mg<15?'var(--rojo)':'var(--verde)'}">${mg.toFixed(1)}%</td>`:''}
+    <td>${p.stock<=0?'<span class="tag t-bad">Sin stock</span>':low?'<span class="tag t-warn">Stock bajo</span>':'<span class="tag t-ok">OK</span>'}</td>
+    <td style="white-space:nowrap"><button class="btn btn-sm" onclick="Views.kardex('${p.id}')">Kárdex</button>
+    ${edit?`<button class="btn btn-sm btn-a" onclick="Views.productoForm('${p.id}')">Editar</button><button class="btn btn-sm" onclick="Views.ajuste('${p.id}')">Ajuste</button><button class="btn btn-sm btn-r" onclick="Views.productoDel('${p.id}')">✕</button>`:''}</td></tr>`; }).join('')||'<tr><td colspan="11" class="muted">Sin productos.</td></tr>'}
+  </table></div></div>`;
+  const upd=()=>{ Views._if={q:$('ifQ').value,cat:$('ifC').value,crit:$('ifK').checked}; const pos=$('ifQ').selectionStart; Views.inventario(); $('ifQ').focus(); $('ifQ').setSelectionRange(pos,pos); };
+  $('ifQ').oninput=upd; $('ifC').onchange=upd; $('ifK').onchange=upd;
+},
+productoForm(id){
+  const p=id?Store.product(id):{sku:'',nombre:'',categoria:'',unidad:'UN',stock:0,stockMin:0,costo:0,precio:0};
+  const cats=[...new Set(Store.data.products.map(x=>x.categoria))];
+  UI.modal(id?'Editar producto':'Nuevo producto',`<div class="form-grid">
+    ${fg('SKU *',inp('sku',p.sku,'style="text-transform:uppercase"'))}${fg('Nombre *',inp('nombre',p.nombre))}
+    ${fg('Categoría *',inp('categoria',p.categoria,'list="catList"')+`<datalist id="catList">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`)}
+    ${fg('Unidad de medida',`<select name="unidad">${opt(UNIDADES,p.unidad)}</select>`)}
+    ${id?fg('Stock actual',`<input value="${qty(p.stock)}" disabled title="Use 'Ajuste' para modificar stock">`):fg('Stock inicial',inp('stock',p.stock))}
+    ${fg('Stock mínimo',inp('stockMin',p.stockMin))}
+    ${fg('Costo neto (sin IVA) *',inp('costo',p.costo))}${fg('Precio venta (IVA incluido) *',inp('precio',p.precio))}
+    </div><p class="muted" style="margin-top:10px">El precio de venta se ingresa con IVA incluido (precio de góndola). El costo es neto, como en la factura del proveedor.</p><div class="err" id="pfErr"></div>`,
+  {onSave:bg=>{
+    const v=n=>UI.val(bg,n), sku=v('sku').toUpperCase(), e=$('pfErr');
+    const costo=num(v('costo')), precio=num(v('precio')), min=num(v('stockMin')), stock=id?p.stock:num(v('stock')), u=v('unidad');
+    if(!sku||!v('nombre')||!v('categoria')){ e.textContent='SKU, nombre y categoría son obligatorios.'; return false; }
+    if(Store.data.products.some(x=>x.sku===sku&&x.id!==id&&x.activo!==false)){ e.textContent='El SKU ya existe.'; return false; }
+    if([costo,precio,min,stock].some(x=>isNaN(x)||x<0)){ e.textContent='Valores numéricos inválidos o negativos.'; return false; }
+    if(precio<=0){ e.textContent='El precio de venta debe ser mayor a 0.'; return false; }
+    if(!permiteDecimal(u)&&(stock%1||min%1)){ e.textContent='Productos por Unidad (UN) no admiten decimales en stock.'; return false; }
+    if(precio/(1+IVA)<costo&&!confirm('El precio neto es menor que el costo (venta con pérdida). ¿Guardar de todas formas?')) return false;
+    if(id){ Object.assign(p,{sku,nombre:v('nombre'),categoria:v('categoria'),unidad:u,stockMin:min,costo:Math.round(costo),precio:Math.round(precio)}); Store.audit('PRODUCTO','Edita '+sku); }
+    else{ const np={id:uid(),sku,nombre:v('nombre'),categoria:v('categoria'),unidad:u,stock:0,stockMin:min,costo:Math.round(costo),precio:Math.round(precio),activo:true};
+      Store.data.products.push(np); if(stock>0) Store.move(np,stock,'INICIAL','Stock inicial'); Store.audit('PRODUCTO','Crea '+sku); }
+    Store.save(); UI.toast('Producto guardado.','s'); Views.inventario();
+  }});
+},
+productoDel(id){
+  const p=Store.product(id);
+  if(!confirm(`¿Eliminar "${p.nombre}"? Si tiene movimientos se desactivará (no se borra el historial).`)) return;
+  if(Store.data.movements.some(m=>m.pid===id)) p.activo=false; else Store.data.products=Store.data.products.filter(x=>x.id!==id);
+  Store.audit('PRODUCTO','Elimina/desactiva '+p.sku); Store.save(); UI.toast('Producto eliminado.','s'); Views.inventario();
+},
+ajuste(id){
+  const p=Store.product(id);
+  UI.modal(`Ajuste de stock — ${esc(p.nombre)}`,`<p>Stock actual: <b>${qty(p.stock)} ${p.unidad}</b></p><div class="form-grid" style="margin-top:10px">
+    ${fg('Tipo',`<select name="t"><option value="1">Entrada (+)</option><option value="-1">Salida / merma (−)</option></select>`)}
+    ${fg('Cantidad',inp('c',''))}${fg('Motivo *',inp('m','','placeholder="Inventario físico, merma, rotura..."'),true)}</div>`,
+  {onSave:bg=>{
+    const c=num(UI.val(bg,'c')), t=Number(UI.val(bg,'t')), m=UI.val(bg,'m');
+    if(!(c>0)||!m){ UI.toast('Ingrese cantidad positiva y motivo.','e'); return false; }
+    if(!permiteDecimal(p.unidad)&&c%1){ UI.toast('Unidad UN no admite decimales.','e'); return false; }
+    if(t<0&&c>p.stock){ UI.toast('La salida supera el stock disponible.','e'); return false; }
+    Store.move(p,t*c,'AJUSTE',m); Store.audit('AJUSTE',`${p.sku} ${t*c} (${m})`); Store.save(); UI.toast('Ajuste registrado.','s'); Views.inventario();
+  }});
+},
+kardex(id){
+  const p=Store.product(id), mv=Store.data.movements.filter(m=>m.pid===id).slice().reverse();
+  UI.modal(`Kárdex — ${esc(p.sku)} ${esc(p.nombre)}`,`<div class="tbl-wrap"><table><tr><th>Fecha</th><th>Tipo</th><th>Referencia</th><th class="r">Cantidad</th><th class="r">Saldo</th><th>Usuario</th></tr>
+    ${mv.map(m=>`<tr><td>${fdt(m.fecha)}</td><td>${esc(m.tipo)}</td><td>${esc(m.ref)}</td><td class="r" style="color:${m.cant<0?'var(--rojo)':'var(--verde)'}">${m.cant>0?'+':''}${qty(m.cant)}</td><td class="r">${qty(m.saldo)}</td><td>${esc(m.user)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Sin movimientos.</td></tr>'}</table></div>`,{wide:true});
+},
+
+/* ---------------- COMPRAS ---------------- */
+compras(){
+  const d=Store.data;
+  const lista=d.purchases.slice().reverse();
+  const estado=o=>o.estado==='Recibida'?(o.saldo<=0?'Pagada':(o.vence<today()?'Vencido':'Pendiente')):o.estado;
+  const deuda=d.purchases.filter(o=>o.estado==='Recibida').reduce((a,o)=>a+o.saldo,0);
+  $('content').innerHTML=`<h2 class="title">Compras / Órdenes a proveedores <button class="btn btn-p" onclick="Views.ocForm()">+ Nueva orden de compra</button></h2>
+  <div class="kpis"><div class="kpi or"><div class="k">Deuda total con proveedores</div><div class="v">${clp(deuda)}</div></div>
+  <div class="kpi"><div class="k">OC por recibir</div><div class="v">${d.purchases.filter(o=>o.estado==='Emitida').length}</div></div></div>
+  <div class="card"><div class="tbl-wrap"><table><tr><th>OC</th><th>Fecha</th><th>Proveedor</th><th>Doc. proveedor</th><th class="r">Neto</th><th class="r">IVA</th><th class="r">Total</th><th class="r">Saldo</th><th>Vence</th><th>Estado</th><th></th></tr>
+  ${lista.map(o=>`<tr><td><b>OC-${o.folio}</b></td><td>${fdate(o.fecha)}</td><td>${esc(o.proveedor.nombre)}</td><td>${esc(o.docProveedor||'-')}</td>
+    <td class="r">${clp(o.neto)}</td><td class="r">${clp(o.iva)}</td><td class="r"><b>${clp(o.total)}</b></td><td class="r">${o.estado==='Recibida'?clp(o.saldo):'-'}</td>
+    <td>${o.vence?fdate(o.vence):'-'}</td><td>${tagEstado(estado(o))}</td>
+    <td style="white-space:nowrap"><button class="btn btn-sm" onclick="Views.ocVer('${o.id}')">Ver</button>
+    ${o.estado==='Emitida'?`<button class="btn btn-sm btn-v" onclick="Views.ocRecibir('${o.id}')">Recibir</button><button class="btn btn-sm btn-r" onclick="Views.ocAnular('${o.id}')">Anular</button>`:''}
+    ${o.estado==='Recibida'&&o.saldo>0?`<button class="btn btn-sm btn-p" onclick="Views.ocPagar('${o.id}')">Pagar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="11" class="muted">Sin órdenes de compra.</td></tr>'}
+  </table></div></div>`;
+},
+ocForm(){
+  const d=Store.data;
+  if(!d.suppliers.length){ UI.toast('Primero registre un proveedor.','e'); return; }
+  let lines=[];
+  const bg=UI.modal('Nueva orden de compra',`<div class="form-grid">
+    ${fg('Proveedor *',`<select name="prov">${d.suppliers.map(s=>`<option value="${s.id}">${esc(s.nombre)} (${esc(s.rut)})</option>`).join('')}</select>`)}
+    ${fg('Fecha',`<input type="date" name="fecha" value="${today()}">`)}
+    ${fg('N° factura/guía proveedor',inp('doc',''))}${fg('Plazo de pago (días)',inp('plazo',d.suppliers[0].plazo||30))}</div>
+    <h3 style="margin:16px 0 8px;color:var(--azul);font-size:14px">Detalle</h3>
+    <div class="toolbar"><select id="ocP" style="flex:1">${d.products.filter(p=>p.activo!==false).map(p=>`<option value="${p.id}">${esc(p.sku)} — ${esc(p.nombre)} (${p.unidad})</option>`).join('')}</select>
+      <input id="ocC" placeholder="Cantidad" style="width:100px"><input id="ocU" placeholder="Costo neto unit." style="width:130px"><button class="btn btn-a" type="button" id="ocAdd">Agregar</button></div>
+    <div id="ocLines"></div>`,
+  {wide:true,saveText:'Emitir orden de compra',onSave:bg=>{
+    if(!lines.length){ UI.toast('Agregue al menos un producto.','e'); return false; }
+    const prov=Store.supplier(UI.val(bg,'prov')), plazo=Math.max(0,parseInt(UI.val(bg,'plazo'))||0);
+    const neto=lines.reduce((a,l)=>a+l.total,0), iva=Math.round(neto*IVA);
+    const oc={id:uid(),folio:Store.nextFolio('OC'),fecha:UI.val(bg,'fecha')||today(),proveedorId:prov.id,proveedor:{nombre:prov.nombre,rut:prov.rut},
+      docProveedor:UI.val(bg,'doc'),plazo,items:lines,neto,iva,total:neto+iva,saldo:neto+iva,estado:'Emitida',pagos:[],userId:Auth.user.id,creada:nowISO()};
+    d.purchases.push(oc); Store.audit('COMPRA','Emite OC-'+oc.folio); Store.save(); UI.toast(`OC-${oc.folio} emitida. Recíbala cuando llegue la mercadería.`,'s'); Views.compras();
+  }});
+  const sel=bg.querySelector('#ocP'); const setCost=()=>{ const p=Store.product(sel.value); bg.querySelector('#ocU').value=p?p.costo:''; }; sel.onchange=setCost; setCost();
+  bg.querySelector('[name=prov]').onchange=e=>{ bg.querySelector('[name=plazo]').value=Store.supplier(e.target.value).plazo||30; };
+  const draw=()=>{ const neto=lines.reduce((a,l)=>a+l.total,0), iva=Math.round(neto*IVA);
+    bg.querySelector('#ocLines').innerHTML=lines.length?`<table><tr><th>SKU</th><th>Producto</th><th class="r">Cant.</th><th class="r">Costo unit.</th><th class="r">Subtotal neto</th><th></th></tr>
+    ${lines.map((l,i)=>`<tr><td>${esc(l.sku)}</td><td>${esc(l.nombre)}</td><td class="r">${qty(l.cant)} ${l.unidad}</td><td class="r">${clp(l.costo)}</td><td class="r">${clp(l.total)}</td><td><button class="btn btn-sm btn-r" type="button" data-del="${i}">✕</button></td></tr>`).join('')}
+    <tr><td colspan="4" class="r">Neto</td><td class="r">${clp(neto)}</td><td></td></tr><tr><td colspan="4" class="r">IVA 19%</td><td class="r">${clp(iva)}</td><td></td></tr><tr><td colspan="4" class="r"><b>Total</b></td><td class="r"><b>${clp(neto+iva)}</b></td><td></td></tr></table>`:'<p class="muted">Sin líneas.</p>';
+    bg.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ lines.splice(Number(b.dataset.del),1); draw(); }); };
+  bg.querySelector('#ocAdd').onclick=()=>{
+    const p=Store.product(sel.value), c=num(bg.querySelector('#ocC').value), u=num(bg.querySelector('#ocU').value);
+    if(!(c>0)||!(u>=0)||isNaN(u)){ UI.toast('Cantidad y costo válidos requeridos.','e'); return; }
+    if(!permiteDecimal(p.unidad)&&c%1){ UI.toast('Unidad UN no admite decimales.','e'); return; }
+    lines.push({pid:p.id,sku:p.sku,nombre:p.nombre,unidad:p.unidad,cant:c,costo:Math.round(u),total:Math.round(c*u)}); bg.querySelector('#ocC').value=''; draw();
+  };
+  draw();
+},
+ocVer(id){
+  const o=Store.data.purchases.find(x=>x.id===id);
+  UI.modal(`OC-${o.folio} — ${esc(o.proveedor.nombre)}`,`<p>RUT ${esc(o.proveedor.rut)} · Fecha ${fdate(o.fecha)} · Doc. proveedor: ${esc(o.docProveedor||'-')} · Estado: ${o.estado}${o.recibida?' el '+fdt(o.recibida):''}</p>
+    <table style="margin-top:10px"><tr><th>SKU</th><th>Producto</th><th class="r">Cant.</th><th class="r">Costo</th><th class="r">Subtotal</th></tr>${o.items.map(l=>`<tr><td>${esc(l.sku)}</td><td>${esc(l.nombre)}</td><td class="r">${qty(l.cant)} ${l.unidad}</td><td class="r">${clp(l.costo)}</td><td class="r">${clp(l.total)}</td></tr>`).join('')}
+    <tr><td colspan="4" class="r">Neto / IVA / Total</td><td class="r">${clp(o.neto)} / ${clp(o.iva)} / <b>${clp(o.total)}</b></td></tr></table>
+    <h3 style="margin:14px 0 6px;font-size:14px">Pagos</h3>${o.pagos.length?o.pagos.map(p=>`<div>${fdate(p.fecha)} · ${esc(MEDIOS[p.medio])} · ${clp(p.monto)} ${esc(p.ref||'')}</div>`).join(''):'<p class="muted">Sin pagos.</p>'}`,{wide:true});
+},
+/** Recepción: aumenta stock, recalcula costo promedio ponderado y genera la deuda. */
+ocRecibir(id){
+  const o=Store.data.purchases.find(x=>x.id===id); if(o.estado!=='Emitida') return;
+  if(!confirm(`¿Confirmar recepción total de OC-${o.folio}? El stock aumentará y se registrará una deuda de ${clp(o.total)} con ${o.proveedor.nombre}.`)) return;
+  o.items.forEach(l=>{ const p=Store.product(l.pid); if(!p) return;
+    const stockPrev=Math.max(0,p.stock); p.costo=stockPrev>0?Math.round((stockPrev*p.costo+l.cant*l.costo)/(stockPrev+l.cant)):l.costo;
+    Store.move(p,l.cant,'COMPRA',`OC-${o.folio} ${o.docProveedor||''}`); });
+  o.estado='Recibida'; o.recibida=nowISO(); o.vence=addDays(today(),o.plazo); o.saldo=o.total;
+  Store.audit('COMPRA','Recibe OC-'+o.folio); Store.save(); UI.toast('Mercadería recibida. Stock y costos actualizados.','s'); Views.compras();
+},
+ocAnular(id){ const o=Store.data.purchases.find(x=>x.id===id); if(!confirm(`¿Anular OC-${o.folio}?`)) return; o.estado='Anulada'; o.saldo=0; Store.audit('COMPRA','Anula OC-'+o.folio); Store.save(); Views.compras(); },
+ocPagar(id){
+  const o=Store.data.purchases.find(x=>x.id===id);
+  UI.modal(`Pago a proveedor — OC-${o.folio}`,`<p>Saldo pendiente: <b>${clp(o.saldo)}</b></p><div class="form-grid" style="margin-top:10px">
+    ${fg('Monto',inp('m',o.saldo))}${fg('Medio',`<select name="md">${opt(MEDIOS,'TRA')}</select>`)}${fg('Fecha',`<input type="date" name="f" value="${today()}">`)}${fg('Referencia',inp('r',''))}</div>`,
+  {saveText:'Registrar pago',onSave:bg=>{
+    const m=Math.round(num(UI.val(bg,'m'))); if(!(m>0)||m>o.saldo){ UI.toast('Monto inválido o mayor al saldo.','e'); return false; }
+    o.pagos.push({fecha:UI.val(bg,'f')||today(),monto:m,medio:UI.val(bg,'md'),ref:UI.val(bg,'r'),user:Auth.user.username}); o.saldo-=m;
+    Store.audit('PAGO PROV',`OC-${o.folio} ${m}`); Store.save(); UI.toast('Pago registrado.','s'); Views.compras();
+  }});
+},
+
+/* ---------------- PROVEEDORES ---------------- */
+proveedores(){
+  const d=Store.data;
+  $('content').innerHTML=`<h2 class="title">Proveedores <button class="btn btn-p" onclick="Views.provForm()">+ Nuevo proveedor</button></h2>
+  <div class="card"><div class="tbl-wrap"><table><tr><th>RUT</th><th>Razón social</th><th>Contacto</th><th>Teléfono</th><th>Email</th><th class="r">Plazo</th><th class="r">Deuda</th><th></th></tr>
+  ${d.suppliers.map(s=>{ const deuda=d.purchases.filter(o=>o.proveedorId===s.id&&o.estado==='Recibida').reduce((a,o)=>a+o.saldo,0);
+    return `<tr><td>${esc(s.rut)}</td><td><b>${esc(s.nombre)}</b><br><span class="muted">${esc(s.giro)}</span></td><td>${esc(s.contacto)}</td><td>${esc(s.telefono)}</td><td>${esc(s.email)}</td><td class="r">${s.plazo} días</td><td class="r">${clp(deuda)}</td>
+    <td><button class="btn btn-sm btn-a" onclick="Views.provForm('${s.id}')">Editar</button> <button class="btn btn-sm btn-r" onclick="Views.provDel('${s.id}')">✕</button></td></tr>`; }).join('')||'<tr><td colspan="8" class="muted">Sin proveedores.</td></tr>'}</table></div></div>`;
+},
+provForm(id){
+  const s=id?Store.supplier(id):{rut:'',nombre:'',giro:'',direccion:'',comuna:'',telefono:'',email:'',contacto:'',plazo:30};
+  UI.modal(id?'Editar proveedor':'Nuevo proveedor',`<div class="form-grid">
+    ${fg('RUT *',inp('rut',s.rut,'placeholder="76.123.456-7"'))}${fg('Razón social *',inp('nombre',s.nombre))}${fg('Giro',inp('giro',s.giro))}
+    ${fg('Dirección',inp('direccion',s.direccion))}${fg('Comuna',inp('comuna',s.comuna))}${fg('Teléfono',inp('telefono',s.telefono))}
+    ${fg('Email',inp('email',s.email,'type="email"'))}${fg('Contacto',inp('contacto',s.contacto))}${fg('Plazo de pago (días)',inp('plazo',s.plazo))}</div><div class="err" id="spErr"></div>`,
+  {onSave:bg=>{
+    const v=n=>UI.val(bg,n), e=$('spErr');
+    if(!RUT.valid(v('rut'))){ e.textContent='RUT inválido (dígito verificador no coincide).'; return false; }
+    if(!v('nombre')){ e.textContent='La razón social es obligatoria.'; return false; }
+    const rut=RUT.format(v('rut'));
+    if(Store.data.suppliers.some(x=>x.rut===rut&&x.id!==id)){ e.textContent='Ya existe un proveedor con ese RUT.'; return false; }
+    const data={rut,nombre:v('nombre'),giro:v('giro'),direccion:v('direccion'),comuna:v('comuna'),telefono:v('telefono'),email:v('email'),contacto:v('contacto'),plazo:Math.max(0,parseInt(v('plazo'))||0)};
+    if(id) Object.assign(s,data); else Store.data.suppliers.push({id:uid(),...data});
+    Store.save(); UI.toast('Proveedor guardado.','s'); Views.proveedores();
+  }});
+},
+provDel(id){ if(Store.data.purchases.some(o=>o.proveedorId===id)){ UI.toast('No se puede eliminar: tiene órdenes de compra asociadas.','e'); return; }
+  if(confirm('¿Eliminar proveedor?')){ Store.data.suppliers=Store.data.suppliers.filter(s=>s.id!==id); Store.save(); Views.proveedores(); } },
+
+/* ---------------- CLIENTES ---------------- */
+clientes(){
+  const d=Store.data, f=Views._cq||'';
+  const lista=d.clients.filter(c=>!f||(c.nombre+' '+c.rut).toLowerCase().includes(f.toLowerCase()));
+  $('content').innerHTML=`<h2 class="title">Clientes <button class="btn btn-p" onclick="Views.clienteForm()">+ Nuevo cliente</button></h2>
+  <div class="card"><div class="toolbar"><input id="cQ" placeholder="Buscar nombre o RUT" value="${esc(f)}" style="min-width:260px"></div>
+  <div class="tbl-wrap"><table><tr><th>RUT</th><th>Nombre / Razón social</th><th>Tipo</th><th>Giro</th><th>Contacto</th><th class="r">Crédito</th><th class="r">Deuda</th><th></th></tr>
+  ${lista.map(c=>`<tr><td>${esc(c.rut)}</td><td><b>${esc(c.nombre)}</b><br><span class="muted">${esc(c.direccion)} ${esc(c.comuna)}</span></td><td>${c.tipo==='empresa'?'<span class="tag t-info">Empresa</span>':'<span class="tag t-gray">Persona</span>'}</td>
+    <td>${esc(c.giro)}</td><td>${esc(c.telefono)}<br><span class="muted">${esc(c.email)}</span></td><td class="r">${c.credito?clp(c.limite):'No'}</td><td class="r">${clp(deudaCliente(c.id))}</td>
+    <td>${c.sistema?'':`<button class="btn btn-sm btn-a" onclick="Views.clienteForm('${c.id}')">Editar</button> <button class="btn btn-sm btn-r" onclick="Views.clienteDel('${c.id}')">✕</button>`}</td></tr>`).join('')}</table></div></div>`;
+  $('cQ').oninput=e=>{ Views._cq=e.target.value; const p=e.target.selectionStart; Views.clientes(); $('cQ').focus(); $('cQ').setSelectionRange(p,p); };
+},
+clienteForm(id,cb){
+  const c=id?Store.client(id):{tipo:'empresa',rut:'',nombre:'',giro:'',direccion:'',comuna:'',telefono:'',email:'',credito:false,limite:0};
+  const puedeCredito=['superadmin','admin','tesorero'].includes(Auth.user.rol);
+  UI.modal(id?'Editar cliente':'Nuevo cliente',`<div class="form-grid">
+    ${fg('Tipo',`<select name="tipo"><option value="empresa" ${c.tipo==='empresa'?'selected':''}>Empresa (factura)</option><option value="persona" ${c.tipo==='persona'?'selected':''}>Persona natural</option></select>`)}
+    ${fg('RUT *',inp('rut',c.rut,'placeholder="12.345.678-5"'))}${fg('Nombre / Razón social *',inp('nombre',c.nombre))}${fg('Giro (obligatorio para factura)',inp('giro',c.giro))}
+    ${fg('Dirección',inp('direccion',c.direccion))}${fg('Comuna',inp('comuna',c.comuna))}${fg('Teléfono',inp('telefono',c.telefono))}${fg('Email',inp('email',c.email,'type="email"'))}
+    ${puedeCredito?fg('Crédito habilitado',`<label><input type="checkbox" name="credito" ${c.credito?'checked':''}> Permite venta a crédito</label>`)+fg('Límite de crédito ($)',inp('limite',c.limite)):''}
+    </div><div class="err" id="clErr"></div>`,
+  {onSave:bg=>{
+    const v=n=>UI.val(bg,n), e=$('clErr');
+    if(!RUT.valid(v('rut'))){ e.textContent='RUT inválido (dígito verificador no coincide).'; return false; }
+    if(!v('nombre')){ e.textContent='El nombre es obligatorio.'; return false; }
+    const rut=RUT.format(v('rut'));
+    if(Store.data.clients.some(x=>x.rut===rut&&x.id!==id)){ e.textContent='Ya existe un cliente con ese RUT.'; return false; }
+    if(v('tipo')==='empresa'&&(!v('giro')||!v('direccion')||!v('comuna'))){ e.textContent='Para empresas (factura) giro, dirección y comuna son obligatorios.'; return false; }
+    const data={tipo:v('tipo'),rut,nombre:v('nombre'),giro:v('giro'),direccion:v('direccion'),comuna:v('comuna'),telefono:v('telefono'),email:v('email')};
+    if(puedeCredito){ data.credito=v('credito'); data.limite=Math.max(0,Math.round(num(v('limite'))||0)); }
+    let nid=id; if(id) Object.assign(c,data); else { nid=uid(); Store.data.clients.push({id:nid,credito:false,limite:0,...data}); }
+    Store.save(); UI.toast('Cliente guardado.','s'); if(cb) cb(nid); else Views.clientes();
+  }});
+},
+clienteDel(id){ if(Store.data.sales.some(s=>s.clienteId===id)){ UI.toast('No se puede eliminar: tiene documentos asociados.','e'); return; }
+  if(confirm('¿Eliminar cliente?')){ Store.data.clients=Store.data.clients.filter(c=>c.id!==id); Store.save(); Views.clientes(); } },
+
+/* ---------------- COBRANZAS ---------------- */
+cobranzas(){
+  const d=Store.data, f=Views._cf||'ABIERTAS';
+  const docs=d.sales.filter(s=>s.condicion==='CREDITO'&&!s.anulada);
+  const lista=docs.filter(s=>{ const e=estadoCuenta(s); return f==='TODAS'||(f==='ABIERTAS'&&e!=='Pagado')||e===f; }).slice().reverse();
+  const sum=e=>docs.filter(s=>estadoCuenta(s)===e).reduce((a,s)=>a+s.saldo,0);
+  $('content').innerHTML=`<h2 class="title">Cobranzas — Cuentas por cobrar</h2>
+  <div class="kpis"><div class="kpi or"><div class="k">Pendiente (al día)</div><div class="v">${clp(sum('Pendiente'))}</div></div>
+    <div class="kpi warn"><div class="k">Vencido</div><div class="v">${clp(sum('Vencido'))}</div></div>
+    <div class="kpi ok"><div class="k">Cobrado (abonos totales)</div><div class="v">${clp(docs.reduce((a,s)=>a+(s.abonos||[]).reduce((b,x)=>b+x.monto,0),0))}</div></div></div>
+  <div class="card"><div class="toolbar"><select id="cbF">${['ABIERTAS','Pendiente','Vencido','Pagado','TODAS'].map(x=>`<option ${x===f?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div class="tbl-wrap"><table><tr><th>Documento</th><th>Emisión</th><th>Vence</th><th>Cliente</th><th class="r">Total</th><th class="r">Abonado</th><th class="r">Saldo</th><th>Estado</th><th></th></tr>
+  ${lista.map(s=>{ const ab=s.total-s.saldo; const e=estadoCuenta(s); const dias=e==='Vencido'?Math.floor((new Date(today())-new Date(s.vence))/86400000):0;
+    return `<tr><td><b>${s.tipo} N° ${s.folio}</b></td><td>${fdate(localDay(s.fecha))}</td><td>${fdate(s.vence)}${dias?`<br><span class="tag t-bad">${dias} días</span>`:''}</td><td>${esc(s.cliente.nombre)}<br><span class="muted">${esc(s.cliente.rut)}</span></td>
+    <td class="r">${clp(s.total)}</td><td class="r">${clp(ab)}</td><td class="r"><b>${clp(s.saldo)}</b></td><td>${tagEstado(e)}</td>
+    <td style="white-space:nowrap">${s.saldo>0?`<button class="btn btn-sm btn-p" onclick="Views.abono('${s.id}')">Abonar</button>`:''} <button class="btn btn-sm" onclick="Views.abonosVer('${s.id}')">Historial</button> <button class="btn btn-sm btn-a" onclick="Doc.show('${s.id}')">Doc</button></td></tr>`; }).join('')||'<tr><td colspan="9" class="muted">Sin cuentas en este filtro.</td></tr>'}
+  </table></div></div>`;
+  $('cbF').onchange=e=>{ Views._cf=e.target.value; Views.cobranzas(); };
+},
+abono(id){
+  const s=Store.data.sales.find(x=>x.id===id);
+  UI.modal(`Registrar abono — ${s.tipo} N° ${s.folio}`,`<p>${esc(s.cliente.nombre)} · Saldo: <b>${clp(s.saldo)}</b></p><div class="form-grid" style="margin-top:10px">
+    ${fg('Monto *',inp('m',s.saldo))}${fg('Medio de pago',`<select name="md">${opt(MEDIOS,'TRA')}</select>`)}${fg('Fecha',`<input type="date" name="f" value="${today()}">`)}${fg('Referencia (N° transf./cheque)',inp('r',''))}</div>`,
+  {saveText:'Registrar abono',onSave:bg=>{
+    const m=Math.round(num(UI.val(bg,'m')));
+    if(!(m>0)){ UI.toast('Monto inválido.','e'); return false; }
+    if(m>s.saldo){ UI.toast('El abono no puede superar el saldo ('+clp(s.saldo)+').','e'); return false; }
+    s.abonos=s.abonos||[]; s.abonos.push({fecha:UI.val(bg,'f')||today(),registro:nowISO(),monto:m,medio:UI.val(bg,'md'),ref:UI.val(bg,'r'),user:Auth.user.username}); s.saldo-=m;
+    Store.audit('ABONO',`${s.tipo} ${s.folio} ${m}`); Store.save(); UI.toast(s.saldo===0?'Documento pagado completamente.':'Abono registrado.','s'); Views.cobranzas();
+  }});
+},
+abonosVer(id){
+  const s=Store.data.sales.find(x=>x.id===id);
+  UI.modal(`Abonos — ${s.tipo} N° ${s.folio}`,`<table><tr><th>Fecha</th><th>Medio</th><th>Referencia</th><th>Usuario</th><th class="r">Monto</th></tr>
+  ${(s.abonos||[]).map(a=>`<tr><td>${fdate(a.fecha)}</td><td>${esc(MEDIOS[a.medio])}</td><td>${esc(a.ref)}</td><td>${esc(a.user)}</td><td class="r">${clp(a.monto)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Sin abonos.</td></tr>'}
+  <tr><td colspan="4" class="r"><b>Saldo</b></td><td class="r"><b>${clp(s.saldo)}</b></td></tr></table>`);
+},
+
+/* ---------------- REPORTES ---------------- */
+reportes(){
+  const f=Views._rf||(Views._rf={desde:today().slice(0,8)+'01',hasta:today()});
+  const d=Store.data, verM=Auth.can('margen');
+  const v=d.sales.filter(s=>!s.anulada&&localDay(s.fecha)>=f.desde&&localDay(s.fecha)<=f.hasta);
+  const group=(arr,key,val)=>arr.reduce((m,x)=>{ const k=key(x); m[k]=(m[k]||0)+val(x); return m; },{});
+  const porMedio=group(v.filter(s=>s.condicion==='CONTADO'),s=>MEDIOS[s.pago.medio],s=>s.totalPagar);
+  const abonos=[]; d.sales.forEach(s=>(s.abonos||[]).forEach(a=>{ if(a.fecha>=f.desde&&a.fecha<=f.hasta) abonos.push(a); }));
+  const porMedioAb=group(abonos,a=>MEDIOS[a.medio],a=>a.monto);
+  const porTipo=group(v,s=>TIPODOC[s.tipo],s=>s.total);
+  const porVend=group(v,s=>Store.userName(s.userId),s=>s.total);
+  const prod={}; v.forEach(s=>s.items.forEach(i=>{ const p=prod[i.sku]||(prod[i.sku]={sku:i.sku,nombre:i.nombre,unidad:i.unidad,cant:0,total:0,costo:0}); p.cant+=i.cant; p.total+=i.total; p.costo+=Math.round(i.costo*i.cant); }));
+  const top=Object.values(prod).sort((a,b)=>b.total-a.total).slice(0,15);
+  const neto=v.reduce((a,s)=>a+s.neto,0), iva=v.reduce((a,s)=>a+s.iva,0), total=v.reduce((a,s)=>a+s.total,0), costo=Object.values(prod).reduce((a,p)=>a+p.costo,0);
+  const tbl=(o)=>`<table>${Object.entries(o).map(([k,x])=>`<tr><td>${esc(k)}</td><td class="r">${clp(x)}</td></tr>`).join('')||'<tr><td class="muted">Sin datos</td></tr>'}</table>`;
+  const ncs=d.creditNotes.filter(n=>localDay(n.fecha)>=f.desde&&localDay(n.fecha)<=f.hasta);
+  $('content').innerHTML=`<h2 class="title">Reportes de ventas</h2>
+  <div class="card"><div class="toolbar">Desde <input type="date" id="rD" value="${f.desde}"> Hasta <input type="date" id="rH" value="${f.hasta}">
+    <button class="btn btn-a" id="rBtn">Generar</button><button class="btn" onclick="Views.librosCSV()">⬇ Libro de ventas (CSV/Excel)</button></div></div>
+  <div class="kpis"><div class="kpi"><div class="k">Neto</div><div class="v">${clp(neto)}</div></div><div class="kpi"><div class="k">IVA débito fiscal</div><div class="v">${clp(iva)}</div></div>
+    <div class="kpi ok"><div class="k">Total ventas</div><div class="v">${clp(total)}</div><div class="muted">${v.length} docs · ${ncs.length} NC</div></div>
+    ${verM?`<div class="kpi or"><div class="k">Margen bruto</div><div class="v">${clp(neto-costo)}</div><div class="muted">${neto?((neto-costo)/neto*100).toFixed(1):0}%</div></div>`:''}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px">
+    <div class="card"><h3>💵 Caja: ventas al contado por medio de pago</h3>${tbl(porMedio)}</div>
+    <div class="card"><h3>💰 Cobranzas recibidas por medio</h3>${tbl(porMedioAb)}</div>
+    <div class="card"><h3>🧾 Por tipo de documento</h3>${tbl(porTipo)}</div>
+    <div class="card"><h3>👤 Por vendedor</h3>${tbl(porVend)}</div>
+  </div>
+  <div class="card"><h3>🏆 Productos más vendidos</h3><table><tr><th>SKU</th><th>Producto</th><th class="r">Cantidad</th><th class="r">Venta (IVA incl.)</th>${verM?'<th class="r">Margen neto</th>':''}</tr>
+  ${top.map(p=>{ const n=Math.round(p.total/(1+IVA)); return `<tr><td>${esc(p.sku)}</td><td>${esc(p.nombre)}</td><td class="r">${qty(p.cant)} ${p.unidad}</td><td class="r">${clp(p.total)}</td>${verM?`<td class="r">${clp(n-p.costo)} (${n?((n-p.costo)/n*100).toFixed(1):0}%)</td>`:''}</tr>`; }).join('')||'<tr><td colspan="5" class="muted">Sin ventas.</td></tr>'}</table></div>`;
+  $('rBtn').onclick=()=>{ Views._rf={desde:$('rD').value,hasta:$('rH').value}; Views.reportes(); };
+},
+librosCSV(){
+  const f=Views._rf; const rows=[['Fecha','Tipo','Cod SII','Folio','RUT','Razón social','Neto','IVA','Total','Condición','Medio','Estado']];
+  Store.data.sales.filter(s=>localDay(s.fecha)>=f.desde&&localDay(s.fecha)<=f.hasta).forEach(s=>rows.push([fdate(localDay(s.fecha)),TIPODOC[s.tipo],SII_COD[s.tipo],s.folio,s.cliente.rut,s.cliente.nombre,s.neto,s.iva,s.total,s.condicion,MEDIOS[s.pago.medio]||'',estadoCuenta(s)]));
+  Store.data.creditNotes.filter(n=>localDay(n.fecha)>=f.desde&&localDay(n.fecha)<=f.hasta).forEach(n=>rows.push([fdate(localDay(n.fecha)),TIPODOC.NC,61,n.folio,n.cliente.rut,n.cliente.nombre,-n.neto,-n.iva,-n.total,'','', 'Ref '+n.refTipo+' '+n.refFolio]));
+  const csv='﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  download(`libro_ventas_${f.desde}_${f.hasta}.csv`,csv,'text/csv;charset=utf-8');
+},
+
+/* ---------------- USUARIOS (solo SuperAdmin) ---------------- */
+usuarios(){
+  const d=Store.data;
+  $('content').innerHTML=`<h2 class="title">Usuarios y roles <button class="btn btn-p" onclick="Views.userForm()">+ Nuevo usuario</button></h2>
+  <div class="card"><table><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Creado</th><th></th></tr>
+  ${d.users.map(u=>`<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.nombre)}</td><td>${ROLES[u.rol].label}</td><td>${u.activo?'<span class="tag t-ok">Activo</span>':'<span class="tag t-gray">Inactivo</span>'}${u.mustChange?' <span class="tag t-warn">Debe cambiar clave</span>':''}</td><td>${fdt(u.creado)}</td>
+  <td><button class="btn btn-sm btn-a" onclick="Views.userForm('${u.id}')">Editar</button></td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Matriz de permisos</h3><table><tr><th>Rol</th><th>Módulos</th><th>Ve costos</th><th>Ve márgenes</th><th>Anula docs</th></tr>
+  ${Object.values(ROLES).map(r=>`<tr><td><b>${r.label}</b></td><td>${r.mods.map(m=>MODULOS[m][1]).join(', ')}</td><td>${r.perms.includes('costos')?'✅':'—'}</td><td>${r.perms.includes('margen')?'✅':'—'}</td><td>${r.perms.includes('anular')?'✅':'—'}</td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Bitácora de auditoría (últimos 50)</h3><div class="tbl-wrap" style="max-height:300px"><table><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr>
+  ${d.log.slice(0,50).map(l=>`<tr><td>${fdt(l.fecha)}</td><td>${esc(l.user)}</td><td>${esc(l.accion)}</td><td>${esc(l.detalle)}</td></tr>`).join('')}</table></div></div>`;
+},
+userForm(id){
+  const u=id?Store.data.users.find(x=>x.id===id):{username:'',nombre:'',rol:'vendedor',activo:true};
+  UI.modal(id?'Editar usuario':'Nuevo usuario',`<div class="form-grid">
+    ${fg('Usuario *',inp('username',u.username,id?'disabled':''))}${fg('Nombre completo *',inp('nombre',u.nombre))}
+    ${fg('Rol',`<select name="rol">${Object.entries(ROLES).map(([k,r])=>`<option value="${k}" ${k===u.rol?'selected':''}>${r.label}</option>`).join('')}</select>`)}
+    ${fg('Activo',`<label><input type="checkbox" name="activo" ${u.activo?'checked':''}> Usuario habilitado</label>`)}
+    ${fg(id?'Nueva contraseña (vacío = sin cambio)':'Contraseña inicial *','<input type="password" name="pass">')}
+    </div><p class="muted" style="margin-top:8px">El usuario deberá cambiar la contraseña asignada en su primer ingreso.</p><div class="err" id="ufErr"></div>`,
+  {onSave:bg=>{
+    const v=n=>UI.val(bg,n), e=$('ufErr'), pass=bg.querySelector('[name=pass]').value;
+    const username=id?u.username:v('username').toLowerCase();
+    if(!/^[a-z0-9._-]{3,20}$/.test(username)){ e.textContent='Usuario: 3-20 caracteres (letras, números, . _ -).'; return false; }
+    if(!id&&Store.data.users.some(x=>x.username===username)){ e.textContent='El usuario ya existe.'; return false; }
+    if(!v('nombre')){ e.textContent='Nombre obligatorio.'; return false; }
+    if((!id||pass)&&pass.length<6){ e.textContent='La contraseña debe tener al menos 6 caracteres.'; return false; }
+    const rol=v('rol'), activo=v('activo');
+    // Protección: siempre debe quedar al menos un SuperAdministrador activo
+    const otrosSA=Store.data.users.filter(x=>x.id!==id&&x.rol==='superadmin'&&x.activo).length;
+    if(id&&u.rol==='superadmin'&&(rol!=='superadmin'||!activo)&&otrosSA===0){ e.textContent='Debe existir al menos un SuperAdministrador activo.'; return false; }
+    if(id===Auth.user.id&&!activo){ e.textContent='No puede desactivar su propio usuario.'; return false; }
+    if(id){ Object.assign(u,{nombre:v('nombre'),rol,activo}); if(pass){ u.salt=newSalt(); u.hash=hashPass(pass,u.salt); u.mustChange=true; } }
+    else{ const salt=newSalt(); Store.data.users.push({id:uid(),username,nombre:v('nombre'),rol,activo,salt,hash:hashPass(pass,salt),mustChange:true,creado:nowISO()}); }
+    Store.audit('USUARIO',(id?'Edita ':'Crea ')+username+' ('+rol+')'); Store.save(); UI.toast('Usuario guardado.','s'); Views.usuarios();
+  }});
+},
+
+/* ---------------- CONFIGURACIÓN (White Label) ---------------- */
+config(){
+  const c=Store.data.config;
+  $('content').innerHTML=`<h2 class="title">Configuración de la empresa</h2>
+  <div class="card"><form id="cfgF"><div class="form-grid">
+    ${fg('Nombre de fantasía (menú) *',inp('nombre',c.nombre))}${fg('Razón social *',inp('razonSocial',c.razonSocial))}${fg('RUT empresa *',inp('rut',c.rut))}
+    ${fg('Giro *',inp('giro',c.giro),true)}${fg('Dirección *',inp('direccion',c.direccion))}${fg('Comuna *',inp('comuna',c.comuna))}${fg('Ciudad',inp('ciudad',c.ciudad))}
+    ${fg('Teléfono',inp('telefono',c.telefono))}${fg('Email',inp('email',c.email))}${fg('Sitio web',inp('web',c.web))}
+    ${fg('Costo despacho a domicilio (IVA incl.)',inp('costoDomicilio',c.costoDomicilio))}${fg('Costo despacho a obra (IVA incl.)',inp('costoObra',c.costoObra))}
+    ${fg('Plazo crédito clientes (días)',inp('plazoCredito',c.plazoCredito))}${fg('Resolución SII (texto en documento)',inp('resolucion',c.resolucion))}
+    ${fg('Nota al pie de documentos',`<textarea name="notaPie" rows="2">${esc(c.notaPie)}</textarea>`,true)}
+    ${fg('Logo (PNG/JPG, máx. 200 KB)',`<input type="file" id="cfgLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml">`)}
+    <div class="fg"><label>Vista previa</label><div style="display:flex;gap:10px;align-items:center">${c.logo?`<img src="${c.logo}" style="max-height:60px;max-width:160px;border:1px solid #ddd;padding:3px">`:'<span class="muted">Sin logo</span>'}
+      ${c.logo?'<button type="button" class="btn btn-sm btn-r" id="cfgDelLogo">Quitar logo</button>':''}</div></div>
+  </div><div class="err" id="cfgErr"></div><button class="btn btn-p" type="submit" style="margin-top:10px">Guardar configuración</button></form></div>`;
+  $('cfgLogo').onchange=e=>{ const file=e.target.files[0]; if(!file) return;
+    if(file.size>200*1024){ UI.toast('El logo supera 200 KB. Redúzcalo para no saturar el almacenamiento.','e'); e.target.value=''; return; }
+    const r=new FileReader(); r.onload=()=>{ c.logo=r.result; Store.save(); UI.applyBranding(); UI.toast('Logo cargado.','s'); Views.config(); }; r.readAsDataURL(file); };
+  if($('cfgDelLogo')) $('cfgDelLogo').onclick=()=>{ c.logo=''; Store.save(); UI.applyBranding(); Views.config(); };
+  $('cfgF').onsubmit=ev=>{ ev.preventDefault(); const bg=$('cfgF'), v=n=>UI.val(bg,n);
+    if(!RUT.valid(v('rut'))){ $('cfgErr').textContent='RUT de la empresa inválido.'; return; }
+    for(const k of ['nombre','razonSocial','giro','direccion','comuna']) if(!v(k)){ $('cfgErr').textContent='Complete los campos obligatorios (*).'; return; }
+    Object.assign(c,{nombre:v('nombre'),razonSocial:v('razonSocial'),rut:RUT.format(v('rut')),giro:v('giro'),direccion:v('direccion'),comuna:v('comuna'),ciudad:v('ciudad'),telefono:v('telefono'),email:v('email'),web:v('web'),
+      costoDomicilio:Math.max(0,Math.round(num(v('costoDomicilio'))||0)),costoObra:Math.max(0,Math.round(num(v('costoObra'))||0)),plazoCredito:Math.max(0,parseInt(v('plazoCredito'))||0),resolucion:v('resolucion'),notaPie:v('notaPie')});
+    Store.audit('CONFIG','Actualiza datos de empresa'); Store.save(); UI.applyBranding(); $('cfgErr').textContent=''; UI.toast('Configuración guardada.','s'); };
+},
+
+/* ---------------- RESPALDO (exportar / importar JSON) ---------------- */
+respaldo(){
+  const d=Store.data, imp=Auth.can('importar');
+  $('content').innerHTML=`<h2 class="title">Respaldo de datos</h2>
+  <div class="kpis"><div class="kpi"><div class="k">Uso de almacenamiento</div><div class="v">${Store.sizeKB()} KB</div><div class="muted">Límite aprox. del navegador: 5.000 KB</div></div>
+    <div class="kpi"><div class="k">Registros</div><div class="v">${d.sales.length+d.purchases.length+d.products.length}</div><div class="muted">${d.products.length} productos · ${d.sales.length} ventas · ${d.purchases.length} compras</div></div></div>
+  <div class="card"><h3>Exportar</h3><p class="muted" style="margin-bottom:10px">Descarga toda la base de datos (incluye usuarios con contraseñas hasheadas). Guárdela en un lugar seguro; se recomienda un respaldo diario.</p>
+    <button class="btn btn-p" id="bkExp">⬇ Exportar base de datos (.json)</button></div>
+  ${imp?`<div class="card"><h3>Importar</h3><p class="muted" style="margin-bottom:10px">Reemplaza TODOS los datos actuales por los del archivo. Se descargará automáticamente un respaldo previo.</p>
+    <input type="file" id="bkImp" accept=".json,application/json"></div>
+  <div class="card"><h3 style="color:var(--rojo)">Zona de riesgo</h3><button class="btn btn-r" id="bkReset">Reiniciar sistema (borra todo y carga datos demo)</button></div>`:'<p class="muted">Solo el SuperAdministrador puede importar o reiniciar.</p>'}`;
+  const exportar=(pref='respaldo')=>download(`${pref}_ferreERP_${today()}.json`,JSON.stringify(Store.data,null,1),'application/json');
+  $('bkExp').onclick=()=>{ exportar(); Store.audit('RESPALDO','Exporta base'); Store.save(); };
+  if(imp){
+    $('bkImp').onchange=e=>{ const file=e.target.files[0]; if(!file) return; const r=new FileReader();
+      r.onload=()=>{ try{ const data=JSON.parse(r.result);
+          const req=['config','seq','users','products','clients','suppliers','sales','purchases','movements'];
+          const falta=req.filter(k=>!(k in data)); if(falta.length) throw new Error('Faltan secciones: '+falta.join(', '));
+          if(!data.users.some(u=>u.rol==='superadmin'&&u.activo)) throw new Error('El respaldo no contiene un SuperAdministrador activo.');
+          if(!confirm(`¿Reemplazar los datos actuales por el respaldo?\n${data.products.length} productos, ${data.sales.length} ventas, ${data.users.length} usuarios.`)) return;
+          exportar('pre-importacion');
+          data.creditNotes=data.creditNotes||[]; data.log=data.log||[]; data.version=data.version||1;
+          Store.data=data; Store.save(); UI.toast('Respaldo importado. Inicie sesión nuevamente.','s'); UI.applyBranding(); UI.logout();
+        }catch(err){ UI.toast('Archivo inválido: '+err.message,'e'); } };
+      r.readAsText(file); };
+    $('bkReset').onclick=()=>{ if(prompt('Escriba BORRAR para confirmar el reinicio total del sistema:')!=='BORRAR') return;
+      exportar('pre-reinicio'); localStorage.removeItem(DB_KEY); Store.load(); UI.applyBranding(); UI.toast('Sistema reiniciado.','s'); UI.logout(); };
+  }
+}
+};
+
+/* =====================================================================
+   PUNTO DE VENTA — carrito, validaciones de stock, totales e IVA
+   ===================================================================== */
+const POS = {
+  cart:[], tipo:'BOL',
+  reset(){ this.cart=[]; this.tipo='BOL'; },
+  bind(){
+    $('posQ').oninput=e=>this.search(e.target.value);
+    $('posQ').onkeydown=e=>{ if(e.key==='Enter'){ const q=e.target.value.trim().toUpperCase(); const p=Store.data.products.find(x=>x.activo!==false&&x.sku===q);
+      if(p){ this.add(p.id); e.target.value=''; this.search(''); } else { const r=this.matches(q); if(r.length===1){ this.add(r[0].id); e.target.value=''; this.search(''); } } } };
+    $('posTipo').querySelectorAll('button').forEach(b=>b.onclick=()=>{ this.tipo=b.dataset.t; $('posTipo').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+      if(this.tipo==='FAC'&&$('posCli').value==='CF'){ const emp=Store.data.clients.find(c=>c.tipo==='empresa'); if(emp) $('posCli').value=emp.id; }
+      this.refresh(); });
+    ['posCli','posCond','posMedio','posDesp'].forEach(id=>$(id).onchange=()=>this.refresh());
+    $('posEmit').onclick=()=>this.emit();
+  },
+  loadClientes(sel){ $('posCli').innerHTML=Store.data.clients.map(c=>`<option value="${c.id}">${esc(c.nombre)} — ${esc(c.rut)}</option>`).join(''); $('posCli').value=sel||'CF'; this.refresh(); },
+  matches(q){ q=q.toLowerCase(); return Store.data.products.filter(p=>p.activo!==false&&(!q||(p.sku+' '+p.nombre).toLowerCase().includes(q))).slice(0,40); },
+  search(q){
+    $('posRes').innerHTML=this.matches(q).map(p=>{ const disp=p.stock-this.inCart(p.id);
+      return `<div class="it ${disp<=0?'nostock':''}" data-id="${p.id}"><span><b>${esc(p.sku)}</b> · ${esc(p.nombre)}</span><span style="white-space:nowrap">${clp(p.precio)}/${p.unidad} · <span class="${disp<=p.stockMin?'tag t-warn':'muted'}">disp. ${qty(disp)}</span></span></div>`; }).join('')||'<div class="it muted">Sin coincidencias</div>';
+    $('posRes').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>this.add(el.dataset.id));
+  },
+  inCart(pid){ return this.cart.filter(l=>l.pid===pid).reduce((a,l)=>a+l.cant,0); },
+  /** Agrega 1 unidad (o 1 de la unidad de medida). Bloquea si no hay stock. */
+  add(pid){
+    const p=Store.product(pid); if(!p) return;
+    const ex=this.cart.find(l=>l.pid===pid); const nueva=(ex?ex.cant:0)+1;
+    if(p.stock<=0){ UI.toast(`"${p.nombre}" no tiene stock.`,'e'); return; }
+    if(nueva>p.stock){ if(ex){ UI.toast(`Stock insuficiente: disponible ${qty(p.stock)} ${p.unidad}.`,'e'); return; }
+      if(permiteDecimal(p.unidad)){ this.cart.push({pid,cant:p.stock}); UI.toast(`Se agregó el stock disponible: ${qty(p.stock)} ${p.unidad}.`); this.refresh(); return; }
+      UI.toast('Stock insuficiente.','e'); return; }
+    if(ex) ex.cant=nueva; else this.cart.push({pid,cant:1});
+    this.refresh(); this.search($('posQ').value);
+  },
+  setQty(i,v){
+    const l=this.cart[i], p=Store.product(l.pid); let c=num(v);
+    if(isNaN(c)||c<=0){ UI.toast('Cantidad inválida.','e'); this.refresh(); return; }
+    if(!permiteDecimal(p.unidad)&&c%1){ UI.toast(`${p.nombre} se vende por unidad entera.`,'e'); c=Math.max(1,Math.floor(c)); }
+    c=Math.round(c*1000)/1000;
+    if(c>p.stock){ UI.toast(`Stock insuficiente: disponible ${qty(p.stock)} ${p.unidad}.`,'e'); c=p.stock; }
+    l.cant=c; this.refresh(); this.search($('posQ').value);
+  },
+  del(i){ this.cart.splice(i,1); this.refresh(); this.search($('posQ').value); },
+  /** Cálculo de totales. Precio con IVA incluido; línea = round(cant × precio). */
+  calc(){
+    const cfg=Store.data.config;
+    const items=this.cart.map(l=>{ const p=Store.product(l.pid); return {pid:p.id,sku:p.sku,nombre:p.nombre,unidad:p.unidad,cant:l.cant,precio:p.precio,costo:p.costo,total:Math.round(l.cant*p.precio)}; });
+    const despTipo=$('posDesp')?$('posDesp').value:'RET';
+    const despCosto=despTipo==='DOM'?cfg.costoDomicilio:despTipo==='OBR'?cfg.costoObra:0;
+    const subtotal=items.reduce((a,i)=>a+i.total,0);
+    const total=subtotal+(items.length?despCosto:0);
+    const {neto,iva}=desglose(total);
+    const cond=$('posCond')?$('posCond').value:'CONTADO', medio=$('posMedio')?$('posMedio').value:'EFE';
+    const totalPagar=cond==='CONTADO'&&medio==='EFE'?redondeoEfectivo(total):total;
+    return {items,subtotal,despTipo,despCosto:items.length?despCosto:0,total,neto,iva,totalPagar,ajuste:totalPagar-total};
+  },
+  refresh(){
+    if(!$('posCart')) return;
+    const t=this.calc(), cli=Store.client($('posCli').value)||Store.client('CF');
+    const fac=this.tipo==='FAC';
+    // Condición crédito solo para factura con cliente habilitado
+    const condSel=$('posCond'); const puedeCred=fac&&cli.credito;
+    condSel.querySelector('[value=CREDITO]').disabled=!puedeCred; if(!puedeCred) condSel.value='CONTADO';
+    const cred=condSel.value==='CREDITO';
+    $('posPagoBox').classList.toggle('hidden',cred);
+    $('posCliInfo').innerHTML=`${cli.tipo==='empresa'?'Empresa':'Persona'} · ${esc(cli.giro||'sin giro')} · ${esc(cli.direccion||'sin dirección')}${cli.credito?` · Crédito ${clp(cli.limite)} (usado ${clp(deudaCliente(cli.id))})`:''}`;
+    // Campos extra según medio de pago
+    const m=$('posMedio').value, ex=$('posMedioExtra'), prev=ex.dataset.m;
+    if(prev!==m){ ex.dataset.m=m;
+      ex.innerHTML= m==='EFE'?fg('Monto recibido',`<input id="posRecibido" placeholder="0">`)+'<div id="posVuelto" class="muted" style="margin-top:4px"></div>'
+        : m==='CRE'?fg('Cuotas',`<select id="posCuotas">${[1,2,3,4,5,6,9,10,12,18,24,36,48].map(n=>`<option>${n}</option>`).join('')}</select>`)+fg('N° operación / voucher',`<input id="posOp">`)
+        : m==='CHE'?`<div class="form-grid">${fg('Banco *','<input id="posBanco">')}${fg('N° cheque *','<input id="posNch">')}${fg('Fecha cobro *',`<input type="date" id="posFch" value="${today()}">`)}</div>`
+        : fg(m==='TRA'?'N° transferencia / comprobante':'N° operación / voucher',`<input id="posOp">`);
+      if($('posRecibido')) $('posRecibido').oninput=()=>this.vuelto(); }
+    // Despacho
+    const dx=$('posDespExtra'), d=$('posDesp').value;
+    if(dx.dataset.d!==d){ dx.dataset.d=d;
+      dx.innerHTML=d==='RET'?'':`<div class="form-grid" style="grid-template-columns:1fr">${fg(d==='OBR'?'Dirección de la obra *':'Dirección de despacho *',`<input id="posDir" value="${esc(cli.direccion?cli.direccion+(cli.comuna?', '+cli.comuna:''):'')}">`)}
+        ${d==='OBR'?fg('Nombre obra / contacto en obra *','<input id="posObra">'):''}${fg('Fecha de entrega',`<input type="date" id="posFent" value="${addDays(today(),1)}">`)}</div>`; }
+    // Carrito
+    $('posCart').innerHTML=t.items.length?`<table><tr><th>SKU</th><th>Producto</th><th class="r">Cantidad</th><th class="r">Precio</th><th class="r">Total</th><th></th></tr>
+      ${t.items.map((i,k)=>{ const p=Store.product(i.pid); return `<tr><td>${esc(i.sku)}</td><td>${esc(i.nombre)}<br><span class="muted">Stock ${qty(p.stock)} ${p.unidad}</span></td>
+      <td class="r"><input value="${qty(i.cant).replace(/\./g,'')}" onchange="const v=this.value;setTimeout(()=>POS.setQty(${k},v))"> ${i.unidad}</td><td class="r">${clp(i.precio)}</td><td class="r"><b>${clp(i.total)}</b></td>
+      <td><button class="btn btn-sm btn-r" onclick="POS.del(${k})">✕</button></td></tr>`; }).join('')}</table>`:'<p class="muted">Carrito vacío. Busque productos arriba.</p>';
+    $('posTot').innerHTML=`<div><span>Subtotal productos</span><span>${clp(t.subtotal)}</span></div>
+      ${t.despCosto?`<div><span>${DESPACHOS[t.despTipo]}</span><span>${clp(t.despCosto)}</span></div>`:''}
+      <div><span>Neto</span><span>${clp(t.neto)}</span></div><div><span>IVA (19%)</span><span>${clp(t.iva)}</span></div>
+      <div class="big"><span>TOTAL</span><span>${clp(t.total)}</span></div>
+      ${t.ajuste?`<div class="muted"><span>Redondeo efectivo (Ley 20.956)</span><span>${clp(t.ajuste)}</span></div><div style="font-weight:700"><span>A pagar en efectivo</span><span>${clp(t.totalPagar)}</span></div>`:''}`;
+    $('posEmit').textContent=`Emitir ${fac?'Factura':'Boleta'} · ${clp(t.totalPagar)}`;
+    $('posEmit').disabled=!t.items.length;
+    this.vuelto();
+  },
+  vuelto(){ const el=$('posVuelto'); if(!el) return; const r=Math.round(num($('posRecibido').value)||0), t=this.calc().totalPagar;
+    el.innerHTML=r?(r>=t?`Vuelto: <b style="color:var(--verde)">${clp(r-t)}</b>`:`<span style="color:var(--rojo)">Faltan ${clp(t-r)}</span>`):''; },
+
+  /** Emisión del documento: validación final contra la BD, descuento de stock, registro y despliegue. */
+  emit(){
+    const err=$('posErr'); err.textContent='';
+    Store.load(); // estado fresco (otra pestaña pudo vender)
+    const t=this.calc(), cli=Store.client($('posCli').value), fac=this.tipo==='FAC';
+    const fail=msg=>{ err.textContent=msg; UI.toast(msg,'e'); };
+    if(!t.items.length) return fail('El carrito está vacío.');
+    // 1) Stock: validación estricta (agrupada por producto)
+    for(const i of t.items){ const p=Store.product(i.pid);
+      if(!p||p.activo===false) return fail(`Producto ${i.sku} ya no existe.`);
+      if(this.inCart(i.pid)>p.stock) return fail(`Stock insuficiente de ${p.nombre}: disponible ${qty(p.stock)} ${p.unidad}.`);
+      if(!permiteDecimal(p.unidad)&&i.cant%1) return fail(`${p.nombre} solo se vende en unidades enteras.`); }
+    // 2) Cliente / datos tributarios
+    if(!cli) return fail('Seleccione un cliente.');
+    if(fac){ if(cli.id==='CF') return fail('La factura requiere un cliente identificado (no Consumidor Final).');
+      if(!RUT.valid(cli.rut)) return fail('El RUT del cliente es inválido.');
+      const faltan=['nombre','giro','direccion','comuna'].filter(k=>!cli[k]); if(faltan.length) return fail('Faltan datos del cliente para factura: '+faltan.join(', ')+'. Edítelo en Clientes.'); }
+    // 3) Condición / pago
+    const cond=$('posCond').value, medio=$('posMedio').value;
+    const pago={medio:cond==='CREDITO'?'':medio,cuotas:1};
+    if(cond==='CREDITO'){ if(!fac||!cli.credito) return fail('Crédito solo disponible en factura para clientes habilitados.');
+      if(deudaCliente(cli.id)+t.total>cli.limite) return fail(`Excede el límite de crédito (${clp(cli.limite)}). Deuda actual ${clp(deudaCliente(cli.id))}.`); }
+    else if(medio==='EFE'){ const r=Math.round(num($('posRecibido').value)||0); if(!r) return fail('Ingrese el monto recibido en efectivo.'); if(r<t.totalPagar) return fail('El monto recibido es menor al total.'); pago.recibido=r; pago.vuelto=r-t.totalPagar; }
+    else if(medio==='CHE'){ const b=$('posBanco').value.trim(), n=$('posNch').value.trim(), f=$('posFch').value; if(!b||!n||!f) return fail('Complete banco, número y fecha del cheque.'); Object.assign(pago,{banco:b,numero:n,fechaCobro:f}); }
+    else { pago.operacion=$('posOp')?$('posOp').value.trim():''; if(medio==='CRE') pago.cuotas=Number($('posCuotas').value); }
+    // 4) Despacho
+    const desp={tipo:t.despTipo,costo:t.despCosto};
+    if(t.despTipo!=='RET'){ desp.direccion=$('posDir').value.trim(); desp.fecha=$('posFent').value; if(!desp.direccion) return fail('Ingrese la dirección de despacho.');
+      if(t.despTipo==='OBR'){ desp.obra=$('posObra').value.trim(); if(!desp.obra) return fail('Indique nombre de la obra o contacto.'); } }
+    if(!confirm(`¿Emitir ${TIPODOC[this.tipo]} por ${clp(t.totalPagar)} a ${cli.nombre}?`)) return;
+    // 5) Registro atómico: folio, descuento de stock, kárdex
+    const folio=Store.nextFolio(this.tipo);
+    const venta={id:uid(),tipo:this.tipo,folio,fecha:nowISO(),clienteId:cli.id,
+      cliente:{nombre:cli.nombre,rut:cli.rut,giro:cli.giro,direccion:cli.direccion,comuna:cli.comuna,telefono:cli.telefono,email:cli.email},
+      items:t.items,despacho:desp,neto:t.neto,iva:t.iva,total:t.total,ajuste:t.ajuste,totalPagar:t.totalPagar,
+      condicion:cond,pago,vence:cond==='CREDITO'?addDays(today(),Store.data.config.plazoCredito):null,
+      saldo:cond==='CREDITO'?t.total:0,abonos:[],userId:Auth.user.id,anulada:false};
+    t.items.forEach(i=>Store.move(Store.product(i.pid),-i.cant,'VENTA',`${this.tipo} ${folio}`));
+    Store.data.sales.push(venta); Store.audit('VENTA',`${this.tipo} ${folio} ${t.total}`);
+    if(!Store.save()) return;
+    UI.toast(`${TIPODOC[this.tipo]} N° ${folio} emitida. Stock actualizado.`,'s');
+    Views.pos(); Doc.show(venta.id);
+  }
+};
+
+/* =====================================================================
+   DOCUMENTO TRIBUTARIO IMPRIMIBLE (Factura / Boleta / Nota de Crédito)
+   ===================================================================== */
+const Doc = {
+  html(d,tipo,extra=''){
+    const c=Store.data.config;
+    const lineas=d.items.map(i=>`<tr><td>${esc(i.sku)}</td><td>${esc(i.nombre)}</td><td class="r">${qty(i.cant)}</td><td>${i.unidad}</td><td class="r">${clp(tipo==='FAC'||tipo==='NC'?Math.round(i.precio/(1+IVA)):i.precio)}</td><td class="r">${clp(tipo==='FAC'||tipo==='NC'?Math.round(i.total/(1+IVA)):i.total)}</td></tr>`).join('')
+      +(d.despacho&&d.despacho.costo?`<tr><td>DESP</td><td>${DESPACHOS[d.despacho.tipo]}</td><td class="r">1</td><td>UN</td><td class="r">${clp(tipo==='BOL'?d.despacho.costo:Math.round(d.despacho.costo/(1+IVA)))}</td><td class="r">${clp(tipo==='BOL'?d.despacho.costo:Math.round(d.despacho.costo/(1+IVA)))}</td></tr>`:'');
+    const netoCol=tipo!=='BOL';
+    const fechaEmi=new Date(d.fecha).toLocaleDateString('es-CL',{day:'2-digit',month:'long',year:'numeric'});
+    return `<div class="doc ${d.anulada?'nula':''}">
+      <div class="doc-head">
+        <div class="doc-emisor">${c.logo?`<img src="${c.logo}">`:''}<div><div class="rs">${esc(c.razonSocial)}</div><div><b>Giro:</b> ${esc(c.giro)}</div>
+          <div>${esc(c.direccion)}, ${esc(c.comuna)}${c.ciudad?', '+esc(c.ciudad):''}</div><div>Tel: ${esc(c.telefono)} · ${esc(c.email)}</div>${c.web?`<div>${esc(c.web)}</div>`:''}</div></div>
+        <div><div class="sii-box">R.U.T.: ${esc(c.rut)}<br>${TIPODOC[tipo].toUpperCase()}<br>N° ${d.folio}</div><div class="sii-sub">S.I.I. - ${esc((c.comuna||'').toUpperCase())}</div></div>
+      </div>
+      <div class="doc-cli">
+        <div><b>Fecha emisión:</b> ${fechaEmi}</div><div><b>${tipo==='BOL'?'Cliente':'Señor(es)'}:</b> ${esc(d.cliente.nombre)}</div>
+        <div><b>R.U.T.:</b> ${esc(d.cliente.rut)}</div>${netoCol?`<div><b>Giro:</b> ${esc(d.cliente.giro)}</div><div><b>Dirección:</b> ${esc(d.cliente.direccion)}</div><div><b>Comuna:</b> ${esc(d.cliente.comuna)}</div>`:''}
+        ${d.condicion?`<div><b>Condición de venta:</b> ${d.condicion==='CREDITO'?'Crédito — vence '+fdate(d.vence):'Contado'}</div>`:''}
+        ${d.pago&&d.pago.medio?`<div><b>Medio de pago:</b> ${MEDIOS[d.pago.medio]}${d.pago.medio==='CRE'?' — '+d.pago.cuotas+' cuota(s)':''}${d.pago.medio==='CHE'?` — ${esc(d.pago.banco)} N° ${esc(d.pago.numero)} (${fdate(d.pago.fechaCobro)})`:''}${d.pago.operacion?' — Op. '+esc(d.pago.operacion):''}</div>`:''}
+        ${d.despacho?`<div><b>Despacho:</b> ${DESPACHOS[d.despacho.tipo]}${d.despacho.direccion?' — '+esc(d.despacho.direccion):''}${d.despacho.obra?' (Obra: '+esc(d.despacho.obra)+')':''}${d.despacho.fecha?' — entrega '+fdate(d.despacho.fecha):''}</div>`:''}
+        <div><b>Vendedor:</b> ${esc(Store.userName(d.userId))}</div>
+      </div>
+      ${extra}
+      <table><tr><th>Código</th><th>Descripción</th><th class="r">Cant.</th><th>U.M.</th><th class="r">P. unit. ${netoCol?'neto':''}</th><th class="r">Total ${netoCol?'neto':''}</th></tr>${lineas}</table>
+      <div class="doc-foot">
+        <div class="timbre"><b>Timbre Electrónico SII</b><div class="pdf417"></div>${esc(c.resolucion)} — Verifique documento: www.sii.cl</div>
+        <table class="doc-tot"><tr><td>Monto neto</td><td class="r">${clp(d.neto)}</td></tr><tr><td>IVA 19%</td><td class="r">${clp(d.iva)}</td></tr>
+          <tr class="g"><td>TOTAL</td><td class="r">${clp(d.total)}</td></tr>
+          ${d.ajuste?`<tr><td>Redondeo efectivo</td><td class="r">${clp(d.ajuste)}</td></tr><tr class="g"><td>Total pagado</td><td class="r">${clp(d.totalPagar)}</td></tr>`:''}
+          ${d.pago&&d.pago.recibido?`<tr><td>Recibido / Vuelto</td><td class="r">${clp(d.pago.recibido)} / ${clp(d.pago.vuelto)}</td></tr>`:''}</table>
+      </div>
+      ${tipo==='BOL'?`<p style="margin-top:8px;font-size:11px">El IVA de esta boleta es: <b>${clp(d.iva)}</b></p>`:''}
+      ${tipo==='FAC'?`<div style="margin-top:14px;border:1px solid #000;padding:8px;font-size:10px">ACUSE DE RECIBO — Nombre: ____________________ R.U.T.: ____________ Fecha: ________ Recinto: ________ Firma: __________<br>
+        El acuse de recibo que se declara en este acto, de acuerdo a lo dispuesto en la letra b) del Art. 4°, y la letra c) del Art. 5° de la Ley 19.983, acredita que la entrega de mercaderías o servicio(s) prestado(s) ha(n) sido recibido(s).</div>`:''}
+      <div class="doc-note">${esc(c.notaPie)}</div>
+    </div>`;
+  },
+  open(html,title){
+    const bg=UI.modal(title,`<div id="docPrev">${html}</div>`,{wide:true,extraBtns:'<button class="btn btn-p" data-print>🖨 Imprimir / Guardar PDF</button>'});
+    bg.querySelector('[data-print]').onclick=()=>{ $('printArea').innerHTML=html; window.print(); };
+  },
+  show(id){ const s=Store.data.sales.find(x=>x.id===id); if(!s) return; this.open(this.html(s,s.tipo),`${TIPODOC[s.tipo]} N° ${s.folio}${s.anulada?' (ANULADA)':''}`); },
+  showNC(id){ const n=Store.data.creditNotes.find(x=>x.id===id); if(!n) return;
+    const ref=`<div style="border:1px solid #000;padding:6px 10px;margin-bottom:10px"><b>Referencia:</b> ${TIPODOC[n.refTipo]} N° ${n.refFolio} — Código 1: Anula documento de referencia. <b>Motivo:</b> ${esc(n.motivo)}</div>`;
+    this.open(this.html({...n,condicion:null,pago:null},'NC',ref),`Nota de Crédito N° ${n.folio}`); }
+};
+
+/* ---------- Descarga de archivos ---------- */
+function download(name,content,type){ const b=new Blob([content],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+
+/* ---------- Sincronización entre pestañas ---------- */
+window.addEventListener('storage',e=>{ if(e.key===DB_KEY&&Auth.user){ Store.load(); if(UI.current!=='pos'&&!$('modalRoot').children.length) UI.refresh(); } });
+window.addEventListener('afterprint',()=>{ $('printArea').innerHTML=''; });
+
+UI.init();
+</script>
+</body>
+</html>
