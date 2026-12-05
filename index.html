@@ -270,14 +270,14 @@ const permiteDecimal = u => u!=='UN';
 
 /* ---------- Roles y permisos (RBAC) ---------- */
 const ROLES = {
-  superadmin:{label:'SuperAdministrador', mods:['dashboard','pos','ventas','inventario','compras','proveedores','clientes','cobranzas','reportes','usuarios','config','respaldo'], perms:['costos','margen','editInv','anular','importar','vender']},
-  admin:{label:'Administrador', mods:['dashboard','pos','ventas','inventario','compras','proveedores','clientes','cobranzas','reportes','respaldo'], perms:['costos','editInv','anular','vender']},
-  vendedor:{label:'Vendedor', mods:['dashboard','pos','ventas','inventario','clientes'], perms:['vender']},
+  superadmin:{label:'SuperAdministrador', mods:['dashboard','pos','caja','ventas','inventario','compras','proveedores','clientes','cobranzas','reportes','usuarios','config','respaldo'], perms:['costos','margen','editInv','anular','importar','vender']},
+  admin:{label:'Administrador', mods:['dashboard','pos','caja','ventas','inventario','compras','proveedores','clientes','cobranzas','reportes','respaldo'], perms:['costos','editInv','anular','vender']},
+  vendedor:{label:'Vendedor', mods:['dashboard','pos','caja','ventas','inventario','clientes'], perms:['vender']},
   comprador:{label:'Comprador', mods:['dashboard','inventario','compras','proveedores'], perms:['costos','editInv']},
-  tesorero:{label:'Tesorero', mods:['dashboard','ventas','cobranzas','reportes','clientes'], perms:[]}
+  tesorero:{label:'Tesorero', mods:['dashboard','caja','ventas','cobranzas','reportes','clientes'], perms:[]}
 };
 const MODULOS = {
-  dashboard:['📊','Dashboard'], pos:['🛒','Punto de Venta'], ventas:['🧾','Documentos emitidos'],
+  dashboard:['📊','Dashboard'], pos:['🛒','Punto de Venta'], caja:['💵','Caja Diaria'], ventas:['🧾','Documentos emitidos'],
   inventario:['📦','Almacén'], compras:['🚚','Compras'], proveedores:['🏭','Proveedores'],
   clientes:['👥','Clientes'], cobranzas:['💰','Cobranzas'], reportes:['📈','Reportes'],
   usuarios:['🔐','Usuarios'], config:['⚙️','Configuración'], respaldo:['💾','Respaldo']
@@ -322,12 +322,13 @@ const Store = {
       suppliers:[
         { id:uid(), rut:'96.524.140-K', nombre:'Distribuidora Ferretera Sur S.A.', giro:'Venta al por mayor de ferretería', direccion:'Camino a Melipilla 9800', comuna:'Maipú', telefono:'+56 2 2555 0000', email:'ventas@ferresur.cl', contacto:'Juan Pérez', plazo:30 }
       ],
-      sales:[], purchases:[], movements:[], creditNotes:[], log:[]
+      sales:[], purchases:[], movements:[], creditNotes:[], log:[], cajas:[]
     };
   },
   load(){
     try{ const raw=localStorage.getItem(DB_KEY); this.data = raw ? JSON.parse(raw) : null; }catch(e){ this.data=null; }
     if(!this.data || !this.data.version){ this.data=this.defaults(); this.save(); }
+    this.data.cajas=this.data.cajas||[];
     return this.data;
   },
   save(){
@@ -507,7 +508,7 @@ pos(){
   if(!Auth.can('vender')){ $('content').innerHTML='<p>Sin permiso para vender.</p>'; return; }
   POS.reset();
   const cfg=Store.data.config;
-  $('content').innerHTML=`<h2 class="title">Punto de Venta</h2>
+  $('content').innerHTML=`<h2 class="title">Punto de Venta ${Caja.get(today())?(Caja.get(today()).estado==='Cerrada'?'<span class="tag t-bad">Caja del día cerrada</span>':'<span class="tag t-ok">Caja abierta</span>'):(Auth.mod('caja')?'<button class="btn btn-sm btn-p" onclick="UI.go(\'caja\')">⚠ Abrir caja del día</button>':'')}</h2>
   <div class="pos">
     <div>
       <div class="card">
@@ -736,7 +737,7 @@ ocPagar(id){
     ${fg('Monto',inp('m',o.saldo))}${fg('Medio',`<select name="md">${opt(MEDIOS,'TRA')}</select>`)}${fg('Fecha',`<input type="date" name="f" value="${today()}">`)}${fg('Referencia',inp('r',''))}</div>`,
   {saveText:'Registrar pago',onSave:bg=>{
     const m=Math.round(num(UI.val(bg,'m'))); if(!(m>0)||m>o.saldo){ UI.toast('Monto inválido o mayor al saldo.','e'); return false; }
-    o.pagos.push({fecha:UI.val(bg,'f')||today(),monto:m,medio:UI.val(bg,'md'),ref:UI.val(bg,'r'),user:Auth.user.username}); o.saldo-=m;
+    o.pagos.push({fecha:UI.val(bg,'f')||today(),registro:nowISO(),monto:m,medio:UI.val(bg,'md'),ref:UI.val(bg,'r'),user:Auth.user.username}); o.saldo-=m;
     Store.audit('PAGO PROV',`OC-${o.folio} ${m}`); Store.save(); UI.toast('Pago registrado.','s'); Views.compras();
   }});
 },
@@ -1121,6 +1122,113 @@ const POS = {
     UI.toast(`${TIPODOC[this.tipo]} N° ${folio} emitida. Stock actualizado.`,'s');
     Views.pos(); Doc.show(venta.id);
   }
+};
+
+
+/* =====================================================================
+   CAJA DIARIA — apertura + ventas contado + cobranzas − pagos proveedores
+   − egresos = saldo al cierre, por medio (Efectivo / Tarjetas / Transf. / Cheques)
+   ===================================================================== */
+const GRUPOS = { EFE:'Efectivo', TAR:'Tarjetas (Déb./Créd.)', TRA:'Transferencias', CHE:'Cheques' };
+const grupoDe = m => m==='DEB'||m==='CRE' ? 'TAR' : (m||'EFE');
+const Caja = {
+  get(dia){ return Store.data.cajas.find(c=>c.fecha===dia); },
+  vacio(){ return {EFE:0,TAR:0,TRA:0,CHE:0}; },
+  /** Calcula todos los movimientos del día a partir de ventas, abonos, pagos y egresos. */
+  calc(dia){
+    const d=Store.data, caja=this.get(dia), det=[];
+    const r={apertura:this.vacio(),ventas:this.vacio(),cobranzas:this.vacio(),pagos:this.vacio(),egresos:this.vacio(),saldo:this.vacio()};
+    if(caja) for(const g in r.apertura) r.apertura[g]=caja.apertura[g]||0;
+    d.sales.filter(s=>!s.anulada&&s.condicion==='CONTADO'&&localDay(s.fecha)===dia).forEach(s=>{ const g=grupoDe(s.pago.medio); r.ventas[g]+=s.totalPagar;
+      det.push({hora:s.fecha,tipo:'Venta',ref:`${s.tipo} N° ${s.folio} — ${s.cliente.nombre}`,medio:MEDIOS[s.pago.medio]+(s.pago.cuotas>1?` ${s.pago.cuotas}c`:''),monto:s.totalPagar}); });
+    d.sales.forEach(s=>(s.abonos||[]).filter(a=>a.fecha===dia).forEach(a=>{ const g=grupoDe(a.medio); r.cobranzas[g]+=a.monto;
+      det.push({hora:a.registro||dia,tipo:'Cobranza',ref:`Abono ${s.tipo} N° ${s.folio} — ${s.cliente.nombre}`,medio:MEDIOS[a.medio],monto:a.monto}); }));
+    d.purchases.forEach(o=>(o.pagos||[]).filter(p=>p.fecha===dia).forEach(p=>{ const g=grupoDe(p.medio); r.pagos[g]+=p.monto;
+      det.push({hora:p.registro||dia,tipo:'Pago proveedor',ref:`OC-${o.folio} — ${o.proveedor.nombre}`,medio:MEDIOS[p.medio],monto:-p.monto}); }));
+    (caja?caja.egresos:[]).forEach(e=>{ r.egresos[e.grupo]+=e.monto; det.push({hora:e.hora,tipo:'Egreso de caja',ref:e.motivo,medio:GRUPOS[e.grupo],monto:-e.monto}); });
+    for(const g in r.saldo) r.saldo[g]=r.apertura[g]+r.ventas[g]+r.cobranzas[g]-r.pagos[g]-r.egresos[g];
+    det.sort((a,b)=>String(a.hora).localeCompare(String(b.hora)));
+    return {r,det,caja};
+  },
+  tabla(r){
+    const fila=(lbl,o,sig,cls='')=>{ const t=Object.values(o).reduce((a,x)=>a+x,0);
+      return `<tr class="${cls}"><td>${lbl}</td>${Object.keys(GRUPOS).map(g=>`<td class="r">${o[g]?(sig==='-'?'−':'')+clp(o[g]):'—'}</td>`).join('')}<td class="r"><b>${sig==='-'&&t?'−':''}${clp(t)}</b></td></tr>`; };
+    return `<table><tr><th>Concepto</th>${Object.values(GRUPOS).map(g=>`<th class="r">${g}</th>`).join('')}<th class="r">Total</th></tr>
+      ${fila('Apertura (saldo inicial)',r.apertura,'+')}${fila('(+) Ventas al contado',r.ventas,'+')}${fila('(+) Cobranzas / abonos',r.cobranzas,'+')}
+      ${fila('(−) Pagos a proveedores',r.pagos,'-')}${fila('(−) Egresos de caja (gastos)',r.egresos,'-')}
+      <tr style="background:#eef4fb;font-size:15px"><td><b>= SALDO AL CIERRE</b></td>${Object.keys(GRUPOS).map(g=>`<td class="r"><b>${clp(r.saldo[g])}</b></td>`).join('')}<td class="r"><b>${clp(Object.values(r.saldo).reduce((a,x)=>a+x,0))}</b></td></tr></table>`;
+  },
+  abrir(dia){
+    UI.modal('Apertura de caja — '+fdate(dia),`<p class="muted" style="margin-bottom:10px">Ingrese el dinero con el que inicia el día (fondo de caja / sencillo).</p><div class="form-grid">
+      ${fg('Efectivo inicial *',inp('EFE','0'))}${fg('Tarjetas (normalmente 0)',inp('TAR','0'))}${fg('Transferencias (normalmente 0)',inp('TRA','0'))}</div>`,
+    {saveText:'Abrir caja',onSave:bg=>{
+      const v=n=>Math.round(num(UI.val(bg,n))); const ap={EFE:v('EFE'),TAR:v('TAR'),TRA:v('TRA'),CHE:0};
+      if(Object.values(ap).some(x=>isNaN(x)||x<0)){ UI.toast('Montos inválidos.','e'); return false; }
+      if(this.get(dia)){ UI.toast('La caja de ese día ya fue abierta.','e'); return false; }
+      Store.data.cajas.push({id:uid(),fecha:dia,apertura:ap,egresos:[],estado:'Abierta',abiertaPor:Auth.user.id,abiertaEn:nowISO()});
+      Store.audit('CAJA','Apertura '+dia+' efectivo '+ap.EFE); Store.save(); UI.toast('Caja abierta.','s'); Views.caja();
+    }});
+  },
+  egreso(dia){
+    UI.modal('Registrar egreso de caja',`<div class="form-grid">${fg('Monto *',inp('m',''))}${fg('Sale de',`<select name="g">${opt({EFE:'Efectivo',TRA:'Transferencia'},'EFE')}</select>`)}
+      ${fg('Motivo *',inp('mot','','placeholder="Ej: compra de bolsas, flete, colación"'),true)}</div>`,
+    {saveText:'Registrar egreso',onSave:bg=>{
+      const m=Math.round(num(UI.val(bg,'m'))), mot=UI.val(bg,'mot'), g=UI.val(bg,'g');
+      if(!(m>0)||!mot){ UI.toast('Ingrese monto y motivo.','e'); return false; }
+      const disp=this.calc(dia).r.saldo[g]; if(m>disp){ UI.toast(`Saldo insuficiente en ${GRUPOS[g]} (${clp(disp)}).`,'e'); return false; }
+      this.get(dia).egresos.push({id:uid(),hora:nowISO(),monto:m,grupo:g,motivo:mot,user:Auth.user.username});
+      Store.audit('CAJA',`Egreso ${m} (${mot})`); Store.save(); UI.toast('Egreso registrado.','s'); Views.caja();
+    }});
+  },
+  cerrar(dia){
+    const {r}=this.calc(dia);
+    UI.modal('Cierre de caja — '+fdate(dia),`${this.tabla(r)}
+      <h3 style="margin:16px 0 8px;font-size:14px;color:var(--azul)">Arqueo (conteo real)</h3><div class="form-grid">
+      ${fg(`Efectivo contado en caja (sistema: ${clp(r.saldo.EFE)}) *`,inp('ef',''))}${fg(`Total vouchers tarjetas (sistema: ${clp(r.saldo.TAR)})`,inp('tar',r.saldo.TAR))}
+      ${fg('Observaciones',inp('obs',''),true)}</div><div id="arqDif" class="muted" style="margin-top:8px"></div>`,
+    {wide:true,saveText:'Cerrar caja',onSave:bg=>{
+      const ef=Math.round(num(UI.val(bg,'ef'))), tar=Math.round(num(UI.val(bg,'tar')));
+      if(isNaN(ef)||UI.val(bg,'ef')===''){ UI.toast('Ingrese el efectivo contado.','e'); return false; }
+      const dif=ef-r.saldo.EFE;
+      if(dif!==0&&!confirm(`Hay una diferencia de ${clp(dif)} en efectivo (${dif<0?'faltante':'sobrante'}). ¿Cerrar igual?`)) return false;
+      Object.assign(this.get(dia),{estado:'Cerrada',cerradaPor:Auth.user.id,cerradaEn:nowISO(),resumen:r,arqueo:{efectivo:ef,tarjetas:isNaN(tar)?0:tar,difEfectivo:dif,difTarjetas:(isNaN(tar)?0:tar)-r.saldo.TAR,obs:UI.val(bg,'obs')}});
+      Store.audit('CAJA',`Cierre ${dia} saldo efectivo ${r.saldo.EFE} dif ${dif}`); Store.save(); UI.toast('Caja cerrada.','s'); Views.caja(); this.imprimir(dia);
+    }}).querySelector('[name=ef]').oninput=e=>{ const d=Math.round(num(e.target.value))-r.saldo.EFE; document.getElementById('arqDif').innerHTML=e.target.value===''?'':d===0?'<span style="color:var(--verde)">✔ Cuadra exacto</span>':`<span style="color:var(--rojo)">Diferencia: ${clp(d)} (${d<0?'faltante':'sobrante'})</span>`; };
+  },
+  reabrir(dia){ if(!confirm('¿Reabrir la caja de este día?')) return; const c=this.get(dia); c.estado='Abierta'; delete c.arqueo; Store.audit('CAJA','Reabre '+dia); Store.save(); Views.caja(); },
+  imprimir(dia){
+    const {r,det,caja}=this.calc(dia), c=Store.data.config, a=caja&&caja.arqueo;
+    const html=`<div class="doc"><div class="doc-head"><div class="doc-emisor">${c.logo?`<img src="${c.logo}">`:''}<div><div class="rs">${esc(c.razonSocial)}</div><div>RUT ${esc(c.rut)} · ${esc(c.direccion)}, ${esc(c.comuna)}</div></div></div>
+      <div class="sii-box" style="border-color:#003366;color:#003366">CIERRE DE CAJA<br>${fdate(dia)}</div></div>
+      <p style="margin:12px 0">Apertura: ${caja?esc(Store.userName(caja.abiertaPor))+' '+fdt(caja.abiertaEn):'-'} · Cierre: ${caja&&caja.cerradaEn?esc(Store.userName(caja.cerradaPor))+' '+fdt(caja.cerradaEn):'(caja abierta)'}</p>
+      ${this.tabla(r)}
+      ${a?`<table style="margin-top:12px;width:60%"><tr><th>Arqueo</th><th class="r">Sistema</th><th class="r">Contado</th><th class="r">Diferencia</th></tr>
+        <tr><td>Efectivo</td><td class="r">${clp(r.saldo.EFE)}</td><td class="r">${clp(a.efectivo)}</td><td class="r"><b>${clp(a.difEfectivo)}</b></td></tr>
+        <tr><td>Tarjetas</td><td class="r">${clp(r.saldo.TAR)}</td><td class="r">${clp(a.tarjetas)}</td><td class="r">${clp(a.difTarjetas)}</td></tr></table>${a.obs?`<p>Obs.: ${esc(a.obs)}</p>`:''}`:''}
+      <h3 style="margin:14px 0 6px">Detalle de movimientos</h3><table><tr><th>Hora</th><th>Tipo</th><th>Referencia</th><th>Medio</th><th class="r">Monto</th></tr>
+      ${det.map(m=>`<tr><td>${String(m.hora).length>10?new Date(m.hora).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}):'-'}</td><td>${m.tipo}</td><td>${esc(m.ref)}</td><td>${esc(m.medio)}</td><td class="r">${clp(m.monto)}</td></tr>`).join('')||'<tr><td colspan="5">Sin movimientos</td></tr>'}</table>
+      <div style="display:flex;justify-content:space-around;margin-top:50px"><div style="border-top:1px solid #000;width:200px;text-align:center">Firma cajero</div><div style="border-top:1px solid #000;width:200px;text-align:center">Firma supervisor</div></div></div>`;
+    Doc.open(html,'Cierre de caja '+fdate(dia));
+  }
+};
+Views.caja=function(){
+  const dia=Views._cd||today(), {r,det,caja}=Caja.calc(dia), cerrada=caja&&caja.estado==='Cerrada', hoy=dia===today();
+  const sup=['superadmin','admin'].includes(Auth.user.rol);
+  const pend=Store.data.sales.filter(s=>!s.anulada&&s.condicion==='CREDITO'&&localDay(s.fecha)===dia).reduce((a,s)=>a+s.total,0);
+  $('content').innerHTML=`<h2 class="title">Caja Diaria <span style="display:flex;gap:8px;align-items:center"><input type="date" id="cjD" value="${dia}" ${Auth.user.rol==='vendedor'?`max="${today()}"`:''} style="padding:6px;border:1px solid #cbd5e1;border-radius:6px">
+    ${caja?tagEstado(cerrada?'Cerrada':'Abierta').replace('t-gray',cerrada?'t-gray':'t-ok'):''}</span></h2>
+  ${!caja?`<div class="card" style="text-align:center;padding:40px"><h3>No hay caja abierta para el ${fdate(dia)}</h3><p class="muted" style="margin:8px 0 16px">Abra la caja indicando el dinero inicial para controlar el día.</p>
+      ${hoy||sup?`<button class="btn btn-p btn-lg" style="width:auto" onclick="Caja.abrir('${dia}')">💵 Abrir caja</button>`:''}</div>`:''}
+  <div class="kpis">${Object.entries(GRUPOS).map(([g,l])=>`<div class="kpi ${g==='EFE'?'ok':g==='TAR'?'or':''}"><div class="k">${l}</div><div class="v">${clp(r.saldo[g])}</div><div class="muted">inicio ${clp(r.apertura[g])} · +${clp(r.ventas[g]+r.cobranzas[g])} · −${clp(r.pagos[g]+r.egresos[g])}</div></div>`).join('')}</div>
+  <div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center">Resumen del día
+    <span>${caja&&!cerrada?`<button class="btn btn-sm" onclick="Caja.egreso('${dia}')">➖ Egreso de caja</button> <button class="btn btn-sm btn-p" onclick="Caja.cerrar('${dia}')">🔒 Cerrar caja</button>`:''}
+    ${cerrada&&sup?`<button class="btn btn-sm" onclick="Caja.reabrir('${dia}')">Reabrir</button>`:''} <button class="btn btn-sm btn-a" onclick="Caja.imprimir('${dia}')">🖨 Imprimir</button></span></h3>
+    ${Caja.tabla(r)}
+    ${pend?`<p class="muted" style="margin-top:8px">Ventas a crédito del día (no ingresan a caja hasta su cobro): ${clp(pend)}</p>`:''}
+    ${cerrada&&caja.arqueo?`<p style="margin-top:10px">Arqueo: efectivo contado ${clp(caja.arqueo.efectivo)} → diferencia <b style="color:${caja.arqueo.difEfectivo?'var(--rojo)':'var(--verde)'}">${clp(caja.arqueo.difEfectivo)}</b> · cerrada por ${esc(Store.userName(caja.cerradaPor))} ${fdt(caja.cerradaEn)}</p>`:''}</div>
+  <div class="card"><h3>Movimientos del día</h3><div class="tbl-wrap" style="max-height:340px"><table><tr><th>Hora</th><th>Tipo</th><th>Referencia</th><th>Medio</th><th class="r">Monto</th></tr>
+  ${det.map(m=>`<tr><td>${String(m.hora).length>10?new Date(m.hora).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}):'-'}</td><td>${m.tipo}</td><td>${esc(m.ref)}</td><td>${esc(m.medio)}</td><td class="r" style="color:${m.monto<0?'var(--rojo)':'var(--verde)'}">${clp(m.monto)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Sin movimientos.</td></tr>'}</table></div></div>`;
+  $('cjD').onchange=e=>{ Views._cd=e.target.value; Views.caja(); };
 };
 
 /* =====================================================================
