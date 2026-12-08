@@ -784,26 +784,29 @@ clientes(){
   $('cQ').oninput=e=>{ Views._cq=e.target.value; const p=e.target.selectionStart; Views.clientes(); $('cQ').focus(); $('cQ').setSelectionRange(p,p); };
 },
 clienteForm(id,cb){
-  const c=id?Store.client(id):{tipo:'empresa',rut:'',nombre:'',giro:'',direccion:'',comuna:'',telefono:'',email:'',credito:false,limite:0};
+  const c=id?Store.client(id):{tipo:'persona',rut:'',nombre:'',giro:'',direccion:'',comuna:'',telefono:'',email:'',credito:false,limite:0};
   const puedeCredito=['superadmin','admin','tesorero'].includes(Auth.user.rol);
-  UI.modal(id?'Editar cliente':'Nuevo cliente',`<div class="form-grid">
+  const bgC=UI.modal(id?'Editar cliente':'Nuevo cliente',`<div class="form-grid">
     ${fg('Tipo',`<select name="tipo"><option value="empresa" ${c.tipo==='empresa'?'selected':''}>Empresa (factura)</option><option value="persona" ${c.tipo==='persona'?'selected':''}>Persona natural</option></select>`)}
-    ${fg('RUT *',inp('rut',c.rut,'placeholder="12.345.678-5"'))}${fg('Nombre / Razón social *',inp('nombre',c.nombre))}${fg('Giro (obligatorio para factura)',inp('giro',c.giro))}
+    ${fg('RUT <span id="rutReq"></span>',inp('rut',c.rut,'placeholder="12.345.678-5"'))}${fg('Nombre / Razón social *',inp('nombre',c.nombre))}${fg('Giro (obligatorio para factura)',inp('giro',c.giro))}
     ${fg('Dirección',inp('direccion',c.direccion))}${fg('Comuna',inp('comuna',c.comuna))}${fg('Teléfono',inp('telefono',c.telefono))}${fg('Email',inp('email',c.email,'type="email"'))}
     ${puedeCredito?fg('Crédito habilitado',`<label><input type="checkbox" name="credito" ${c.credito?'checked':''}> Permite venta a crédito</label>`)+fg('Límite de crédito ($)',inp('limite',c.limite)):''}
     </div><div class="err" id="clErr"></div>`,
   {onSave:bg=>{
     const v=n=>UI.val(bg,n), e=$('clErr');
-    if(!RUT.valid(v('rut'))){ e.textContent='RUT inválido (dígito verificador no coincide).'; return false; }
+    const persona=v('tipo')==='persona';
     if(!v('nombre')){ e.textContent='El nombre es obligatorio.'; return false; }
-    const rut=RUT.format(v('rut'));
-    if(Store.data.clients.some(x=>x.rut===rut&&x.id!==id)){ e.textContent='Ya existe un cliente con ese RUT.'; return false; }
+    // Persona natural: solo el nombre es obligatorio; el RUT se valida únicamente si se ingresa
+    if((!persona||v('rut'))&&!RUT.valid(v('rut'))){ e.textContent='RUT inválido (dígito verificador no coincide).'; return false; }
+    const rut=v('rut')?RUT.format(v('rut')):'';
+    if(rut&&Store.data.clients.some(x=>x.rut===rut&&x.id!==id)){ e.textContent='Ya existe un cliente con ese RUT.'; return false; }
     if(v('tipo')==='empresa'&&(!v('giro')||!v('direccion')||!v('comuna'))){ e.textContent='Para empresas (factura) giro, dirección y comuna son obligatorios.'; return false; }
     const data={tipo:v('tipo'),rut,nombre:v('nombre'),giro:v('giro'),direccion:v('direccion'),comuna:v('comuna'),telefono:v('telefono'),email:v('email')};
     if(puedeCredito){ data.credito=v('credito'); data.limite=Math.max(0,Math.round(num(v('limite'))||0)); }
     let nid=id; if(id) Object.assign(c,data); else { nid=uid(); Store.data.clients.push({id:nid,credito:false,limite:0,...data}); }
     Store.save(); UI.toast('Cliente guardado.','s'); if(cb) cb(nid); else Views.clientes();
   }});
+  const sel=bgC.querySelector('[name=tipo]'), upd=()=>{ bgC.querySelector('#rutReq').textContent=sel.value==='persona'?'(opcional)':'*'; }; sel.onchange=upd; upd();
 },
 clienteDel(id){ if(Store.data.sales.some(s=>s.clienteId===id)){ UI.toast('No se puede eliminar: tiene documentos asociados.','e'); return; }
   if(confirm('¿Eliminar cliente?')){ Store.data.clients=Store.data.clients.filter(c=>c.id!==id); Store.save(); Views.clientes(); } },
@@ -998,7 +1001,7 @@ const POS = {
     ['posCli','posCond','posMedio','posDesp'].forEach(id=>$(id).onchange=()=>this.refresh());
     $('posEmit').onclick=()=>this.emit();
   },
-  loadClientes(sel){ $('posCli').innerHTML=Store.data.clients.map(c=>`<option value="${c.id}">${esc(c.nombre)} — ${esc(c.rut)}</option>`).join(''); $('posCli').value=sel||'CF'; this.refresh(); },
+  loadClientes(sel){ $('posCli').innerHTML=Store.data.clients.map(c=>`<option value="${c.id}">${esc(c.nombre)}${c.rut?' — '+esc(c.rut):''}</option>`).join(''); $('posCli').value=sel||'CF'; this.refresh(); },
   matches(q){ q=q.toLowerCase(); return Store.data.products.filter(p=>p.activo!==false&&(!q||(p.sku+' '+p.nombre).toLowerCase().includes(q))).slice(0,40); },
   search(q){
     $('posRes').innerHTML=this.matches(q).map(p=>{ const disp=p.stock-this.inCart(p.id);
